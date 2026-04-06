@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strategic Hub - Emerald & Gold</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --emerald: #064E3B;
+            --gold: #D97706;
+            --bg-page: #F8F9FA;
+            --text-main: #1A1A1A;
+            --text-sub: #64748B;
+            --border: #E2E8F0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-page);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            color: var(--text-main);
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .fade-out { opacity: 0; }
+
+        header {
+            background: var(--emerald);
+            color: white;
+            padding: 1.2rem 2rem;
+            box-shadow: 0 4px 15px rgba(6, 78, 59, 0.2);
+            position: relative;
+            z-index: 10;
+            text-align: center;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 4px;
+            background: var(--gold);
+        }
+
+        /* Simplified Strategic Nav Bar */
+        .executive-nav {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .nav-item {
+            color: var(--emerald);
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .container {
+            padding: 40px 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .entry-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .menu-card {
+            background: rgb(224, 236, 234);
+            padding: 40px 25px;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            text-decoration: none; /* For the <a> tag */
+            display: block;
+        }
+
+        .menu-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--emerald);
+            opacity: 0;
+            transition: 0.3s;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--gold);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+
+        .menu-card:hover::before { opacity: 1; }
+
+        .icon-box {
+            font-size: 45px;
+            margin-bottom: 15px;
+            display: block;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        .menu-card h3 {
+            margin: 10px 0;
+            color: var(--emerald);
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .menu-card p {
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin: 0;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 20px 15px; }
+            header h2 { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="margin:0; font-weight: 800; letter-spacing: -1px;">STRATEGIC PLANNER</h2>
+</header>
+
+<div class="container">
+    <div class="entry-options">
+        <a href="meal.html" class="menu-card">
+            <span class="icon-box">🥗</span>
+            <h3>Nutrition</h3>
+            <p>Curate your metabolic fuel and dietary schedules.</p>
+        </a>
+
+        <a href="workout.html" class="menu-card">
+            <span class="icon-box">💪</span>
+            <h3>Training</h3>
+            <p>Log physical performance metrics and exercise protocols.</p>
+        </a>
+
+        <a href="class-schedule.html" class="menu-card">
+            <span class="icon-box">📚</span>
+            <h3>Curriculum</h3>
+            <p>Manage academic commitments and institutional deadlines.</p>
+        </a>
+
+        <a href="study.html" class="menu-card">
+            <span class="icon-box">🧠</span>
+            <h3>Deep Work</h3>
+            <p>Architect self-study sessions and skill acquisition phases.</p>
+        </a>
+
+        <a href="Body.html" class="menu-card">
+            <span class="icon-box">🧼</span>
+            <h3>Body & Hygiene</h3>
+            <p>Manage personal grooming and hygiene routines.</p>
+        </a>
+
+        <a href="List.html" class="menu-card">
+            <span class="icon-box">📋</span>
+            <h3>Lists</h3>
+            <p>Permanent Master-Lists for Travel & Readiness.</p>
+        </a>
+    </div>
+</div>
+
+<script>
+    // Handle Page Transitions
+ window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+
+</body>
+</html>

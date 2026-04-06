@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+     <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #064E3B;
+            --accent: #D97706;
+            --accent-translucent: rgba(217, 119, 6, 0.15);
+            --bg: #F8FAF9;
+            --card-bg: #ffffff;
+            --text-main: #1A1A1A;
+            --text-muted: #64748B;
+            --border: #E2E8F0;
+            --birthday-glow: rgba(236, 72, 153, 0.1);
+        }
+
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); padding-bottom: 100px; }
+        header { background: var(--primary); color: white; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; border-bottom: 4px solid var(--accent); }
+        header h2 { margin: 0; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 2px; }
+
+        .mini-calendar-container { background: white; padding: 20px 15px; border-bottom: 1px solid var(--border); }
+        .calendar-controls { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; }
+        .calendar-controls select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-weight: 700; color: var(--primary); background: #F1F5F9; font-size: 0.85rem; outline: none; }
+        
+        .mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+        .grid-day-label { font-size: 0.65rem; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-bottom: 5px; }
+
+        .grid-date-wrapper { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1 / 1; }
+        .grid-date { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; border-radius: 50%; cursor: pointer; font-weight: 600; transition: 0.2s; z-index: 2; border: 2px solid transparent; }
+        
+        .grid-date.has-event { background-color: var(--accent-translucent); color: var(--primary); }
+        .grid-date.has-birthday { background-color: var(--birthday-glow); color: #BE185D; border: 1px dashed #F472B6; }
+        
+        .grid-date.active { background: var(--primary) !important; color: white !important; transform: scale(1.1); box-shadow: 0 4px 10px rgba(6, 78, 59, 0.3); }
+        .grid-emoji { position: absolute; bottom: -4px; font-size: 0.8rem; pointer-events: none; z-index: 3; }
+        
+        /* The Golden Spot */
+        .golden-spot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; position: absolute; bottom: 2px; box-shadow: 0 0 5px rgba(217, 119, 6, 0.5); }
+
+        .date-strip { display: flex; overflow-x: auto; padding: 15px; gap: 12px; background: #F1F5F9; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+        .date-strip::-webkit-scrollbar { display: none; }
+        .strip-item { min-width: 55px; height: 75px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: white; border-radius: 16px; cursor: pointer; border: 1px solid var(--border); transition: 0.3s; }
+        .strip-item span { font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .strip-item strong { font-size: 1.2rem; color: var(--primary); }
+        .strip-item.active { background: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+        .strip-item.active span, .strip-item.active strong { color: white; }
+
+        .timeline-container { padding: 20px; }
+        .timeline-item { display: flex; gap: 15px; margin-bottom: 15px; }
+        .time-col { min-width: 60px; font-size: 0.75rem; font-weight: 800; color: var(--primary); text-align: right; padding-top: 18px;}
+        .event-card { flex: 1; background: white; padding: 16px; border-radius: 16px; border-left: 5px solid var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; cursor: pointer; position: relative; transition: 0.2s; }
+        
+        .event-card.cat-birthday { border-left-color: #F472B6; background: #FFF1F2; }
+        .event-card.cat-exam { border-left-color: #EF4444; }
+        .event-card.cat-study { border-left-color: #3B82F6; }
+
+        .primary-badge { position: absolute; top: -8px; right: 10px; background: #10B981; color: white; font-size: 0.55rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; }
+
+        .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 25px; border-radius: 20px; width: 85%; max-width: 340px; z-index: 1000; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .modal h4 { margin-top: 0; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 20px; }
+        .modal input, .modal select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid var(--border); box-sizing: border-box; font-family: inherit; font-size: 14px; }
+        .checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+        .modal button { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
+        .primary { background: var(--primary); color: white; }
+        .gray { background: #f1f5f9; color: var(--text-muted); }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 999; }
+        
+        .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; background: var(--accent); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 8px 20px rgba(217,119,6,0.4); border: none; z-index: 100; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header><h2>📅 Calendar</h2></header>
+
+<div class="mini-calendar-container">
+    <div class="calendar-controls">
+        <select id="monthSelect" onchange="handleDropdownChange()"></select>
+        <select id="yearSelect" onchange="handleDropdownChange()"></select>
+    </div>
+    <div class="mini-grid" id="miniGrid"></div>
+</div>
+
+<div class="date-strip" id="dateStrip"></div>
+<div class="timeline-container" id="timeline"></div>
+
+<button class="fab" onclick="triggerAdd()">+</button>
+
+<script>
+     window.onload = () => {
+initDropdowns(); render(); };
+
+document.body.style.opacity = "1";
+;
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+let data = JSON.parse(localStorage.getItem("calendarDataV6")) || {};
+let viewDate = new Date();
+let selectedDate = new Date();
+
+const categories = {
+    "none": { label: "General", emoji: null }, // Emoji is null for general
+    "birthday": { label: "Birthday", emoji: "🎂" },
+    "anniversary": { label: "Anniversary", emoji: "💞" },
+    "study": { label: "Appointment", emoji: "📅" },
+    "exam": { label: "Exam/Test", emoji: "🎯" },
+    "deadline": { label: "Deadline", emoji: "🚨" }
+};
+
+function initDropdowns() {
+    const mSelect = document.getElementById("monthSelect");
+    const ySelect = document.getElementById("yearSelect");
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    mSelect.innerHTML = monthNames.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+    const currentYear = new Date().getFullYear();
+    for(let y = currentYear - 2; y <= currentYear + 10; y++) {
+        ySelect.innerHTML += `<option value="${y}">${y}</option>`;
+    }
+    mSelect.value = viewDate.getMonth();
+    ySelect.value = viewDate.getFullYear();
+}
+
+function handleDropdownChange() {
+    viewDate = new Date(document.getElementById("yearSelect").value, document.getElementById("monthSelect").value, 1);
+    render();
+}
+
+function getEventsForDate(year, month, day) {
+    const specificKey = `${year}-${month}-${day}`;
+    const recurringKey = `any-${month}-${day}`;
+    return [...(data[specificKey] || []), ...(data[recurringKey] || [])];
+}
+
+function render() {
+    renderMiniGrid();
+    renderDateStrip();
+    renderTimeline();
+    localStorage.setItem("calendarDataV6", JSON.stringify(data));
+}
+
+function renderMiniGrid() {
+    const grid = document.getElementById("miniGrid");
+    grid.innerHTML = ["S","M","T","W","T","F","S"].map(d => `<div class="grid-day-label">${d}</div>`).join('');
+    
+    const year = viewDate.getFullYear();
+    const month = viewDate.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const firstDay = new Date(year, month, 1).getDay();
+
+    for(let i=0; i < firstDay; i++) grid.innerHTML += `<div></div>`;
+
+    for(let d=1; d <= daysInMonth; d++) {
+        const events = getEventsForDate(year, month, d);
+        const isSelected = selectedDate.getDate() === d && selectedDate.getMonth() === month && selectedDate.getFullYear() === year;
+        const hasBirthday = events.some(e => e.category === 'birthday');
+        
+        const wrapper = document.createElement("div");
+        wrapper.className = "grid-date-wrapper";
+        
+        const dateEl = document.createElement("div");
+        dateEl.className = `grid-date ${isSelected ? 'active' : ''} ${events.length > 0 ? 'has-event' : ''} ${hasBirthday ? 'has-birthday' : ''}`;
+        dateEl.innerText = d;
+        dateEl.onclick = () => { selectedDate = new Date(year, month, d); render(); };
+        wrapper.appendChild(dateEl);
+
+        if(events.length > 0) {
+            const primaryEv = events.find(e => e.isPrimary) || events[0];
+            const icon = categories[primaryEv.category]?.emoji;
+            
+            if(icon) {
+                const emojiEl = document.createElement("div");
+                emojiEl.className = "grid-emoji";
+                emojiEl.innerText = icon;
+                wrapper.appendChild(emojiEl);
+            } else {
+                // If it's a general event (none), show the golden spot
+                const spot = document.createElement("div");
+                spot.className = "golden-spot";
+                wrapper.appendChild(spot);
+            }
+        }
+        grid.appendChild(wrapper);
+    }
+}
+
+function renderDateStrip() {
+    const strip = document.getElementById("dateStrip");
+    strip.innerHTML = "";
+    const year = viewDate.getFullYear();
+    const month = viewDate.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dObj = new Date(year, month, d);
+        const isActive = selectedDate.getDate() === d && selectedDate.getMonth() === month && selectedDate.getFullYear() === year;
+        const item = document.createElement("div");
+        item.className = `strip-item ${isActive ? 'active' : ''}`;
+        item.innerHTML = `<span>${dayNames[dObj.getDay()]}</span><strong>${d}</strong>`;
+        item.onclick = () => { selectedDate = new Date(year, month, d); render(); };
+        strip.appendChild(item);
+        if(isActive) item.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+}
+
+function renderTimeline() {
+    const timeline = document.getElementById("timeline");
+    const events = getEventsForDate(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+
+    if (events.length === 0) {
+        timeline.innerHTML = `<div style="text-align:center; padding:60px 20px; opacity:0.4; font-size:0.85rem;">Nothing scheduled.</div>`;
+        return;
+    }
+
+    timeline.innerHTML = events.sort((a,b) => a.time.localeCompare(b.time)).map(ev => {
+        const cat = categories[ev.category] || categories['none'];
+        const displayIcon = cat.emoji ? cat.emoji : `<div class="golden-spot" style="position:static; margin: 0 auto;"></div>`;
+        
+        return `
+        <div class="timeline-item">
+            <div class="time-col">${ev.time}</div>
+            <div class="event-card cat-${ev.category}" onclick="openEditModal('${ev.parentKey}', ${ev.id})">
+                ${ev.isPrimary ? '<div class="primary-badge">HIGH PRIORITY</div>' : ''}
+                <div>
+                    <h4 style="margin:0 0 4px 0; font-size:0.95rem; font-weight:700;">${ev.text}</h4>
+                    <small style="color:var(--text-muted); font-weight:600; text-transform:uppercase; font-size:0.65rem;">
+                        ${ev.isRecurring ? '🔄 Yearly • ' : ''}${cat.label}
+                    </small>
+                </div>
+                <div style="font-size:1.6rem; min-width: 40px; display: flex; justify-content: center;">${displayIcon}</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function triggerAdd() {
+    const key = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`;
+    openAddModal(key);
+}
+
+function openAddModal(key) {
+    createModal(`
+        <h4>New Event</h4>
+        <input id="txt" placeholder="Task description...">
+        <input type="time" id="time" value="09:00">
+        <select id="cat">${Object.entries(categories).map(([val, obj]) => `<option value="${val}">${obj.emoji || '🟡'} ${obj.label}</option>`).join('')}</select>
+        <div class="checkbox-row"><input type="checkbox" id="isRecurring" style="width:18px; height:18px;"> <span>Repeat Yearly</span></div>
+        <div class="checkbox-row"><input type="checkbox" id="isPrimary" style="width:18px; height:18px;"> <span>High Priority</span></div>
+        <button class="primary" id="addBtn">Save</button>
+        <button class="gray close-modal">Cancel</button>
+    `, (modal) => {
+        modal.querySelector("#addBtn").onclick = () => {
+            const text = modal.querySelector("#txt").value;
+            const time = modal.querySelector("#time").value;
+            const category = modal.querySelector("#cat").value;
+            const isRecurring = modal.querySelector("#isRecurring").checked;
+            const isPrimary = modal.querySelector("#isPrimary").checked;
+            if(!text) return;
+            const finalKey = isRecurring ? `any-${selectedDate.getMonth()}-${selectedDate.getDate()}` : key;
+            if(!data[finalKey]) data[finalKey] = [];
+            data[finalKey].push({ id: Date.now(), text, time, category, isPrimary, isRecurring, parentKey: finalKey });
+            closeModal(); render();
+        };
+    });
+}
+
+function openEditModal(key, id) {
+    const ev = data[key].find(e => e.id === id);
+    createModal(`
+        <h4>Edit Event</h4>
+        <input id="txt" value="${ev.text}">
+        <input type="time" id="time" value="${ev.time}">
+        <select id="cat">${Object.entries(categories).map(([val, obj]) => `<option value="${val}">${obj.emoji || '🟡'} ${obj.label}</option>`).join('')}</select>
+        <button class="primary" id="updBtn">Update</button>
+        <button style="background:#fee2e2; color:#b91c1c" id="delBtn">Delete</button>
+        <button class="gray close-modal">Back</button>
+    `, (modal) => {
+        modal.querySelector("#cat").value = ev.category;
+        modal.querySelector("#updBtn").onclick = () => {
+            ev.text = modal.querySelector("#txt").value;
+            ev.time = modal.querySelector("#time").value;
+            ev.category = modal.querySelector("#cat").value;
+            closeModal(); render();
+        };
+        modal.querySelector("#delBtn").onclick = () => {
+            data[key] = data[key].filter(e => e.id !== id);
+            closeModal(); render();
+        };
+    });
+}
+
+function createModal(html, init) {
+    const overlay = document.createElement("div");
+    overlay.className = "overlay";
+    const modal = document.createElement("div");
+    modal.className = "modal";
+    modal.innerHTML = html;
+    document.body.appendChild(overlay);
+    document.body.appendChild(modal);
+    modal.querySelectorAll(".close-modal").forEach(b => b.onclick = closeModal);
+    if (init) init(modal);
+}
+
+function closeModal() { document.querySelectorAll(".modal, .overlay").forEach(e => e.remove()); }
+if ("Notification" in window) {
+    Notification.requestPermission();
+}
+
+// 2. The Background Reminder Engine (Checks every minute)
+setInterval(() => {
+    const now = new Date();
+    const currentTime = now.getHours().toString().padStart(2, '0') + ":" + 
+                        now.getMinutes().toString().padStart(2, '0');
+    
+    // Check both specific date and "any year" (birthdays)
+    const events = getEventsForDate(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    events.forEach(ev => {
+        if (ev.time === currentTime) {
+            sendAppNotification(ev.text, `Time for your ${ev.category} event!`);
+        }
+    });
+}, 60000);
+
+function sendAppNotification(title, body) {
+    if (Notification.permission === "granted") {
+        new Notification(title, {
+            body: body,
+            icon: "https://cdn-icons-png.flaticon.com/512/2693/2693507.png"
+        });
+    } else {
+        // Fallback for browsers that block notifications
+        alert(`⏰ REMINDER: ${title}`);
+    }
+}
+// --- SWIPE NAVIGATION LOGIC ---
+let touchstartX = 0;
+let touchendX = 0;
+
+const gestureZone = document.querySelector('.mini-calendar-container');
+
+gestureZone.addEventListener('touchstart', e => {
+    touchstartX = e.changedTouches[0].screenX;
+}, false);
+
+gestureZone.addEventListener('touchend', e => {
+    touchendX = e.changedTouches[0].screenX;
+    handleGesture();
+}, false);
+
+function handleGesture() {
+    // Swipe Right (Move to Previous Month)
+    if (touchendX > touchstartX + 50) { 
+        changeMonth(-1);
+    }
+    // Swipe Left (Move to Next Month)
+    if (touchendX < touchstartX - 50) {
+        changeMonth(1);
+    }
+}
+
+function changeMonth(step) {
+    let newMonth = viewDate.getMonth() + step;
+    let newYear = viewDate.getFullYear();
+
+    if (newMonth < 0) {
+        newMonth = 11;
+        newYear--;
+    } else if (newMonth > 11) {
+        newMonth = 0;
+        newYear++;
+    }
+
+    viewDate = new Date(newYear, newMonth, 1);
+    
+    // Sync the dropdowns visually
+    document.getElementById("monthSelect").value = newMonth;
+    document.getElementById("yearSelect").value = newYear;
+    
+    render();
+}
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>

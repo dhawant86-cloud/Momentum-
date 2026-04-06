@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movement Hub | Emerald & Gold</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --emerald: #064E3B;
+            --emerald-light: #065F46;
+            --gold: #D97706;
+            --gold-light: #FEF3C7;
+            --bg: #F1F5F9;
+            --border: #E2E8F0;
+            --danger: #991B1B;
+            --white: #ffffff;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg); 
+            margin: 0; 
+            padding: 0; 
+            color: #1E293B; 
+            line-height: 1.5;
+        }
+
+        .app-wrapper {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .container { 
+            background: var(--white); 
+            border-radius: 24px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.04); 
+            overflow: hidden; 
+            border: 1px solid var(--border);
+        }
+
+        header { 
+            background: var(--emerald); 
+            color: white; 
+            padding: 30px 40px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 4px solid var(--gold);
+        }
+
+        .header-left h2 {
+            margin: 0; 
+            font-weight: 800; 
+            text-transform: uppercase; 
+            letter-spacing: 2px;
+            font-size: 1.2rem;
+        }
+
+        .nav-group { display: flex; gap: 8px; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 50px; }
+        
+        .tab-btn { 
+            padding: 8px 24px; 
+            border-radius: 50px; 
+            border: none;
+            background: transparent; 
+            color: white; 
+            cursor: pointer; 
+            font-weight: 700; 
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+        .tab-btn.active { background: var(--white); color: var(--emerald); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        /* --- Date Selector Outside Green Box --- */
+        #dateControl {
+            padding: 20px 40px 0 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        #dateControl label {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #64748B;
+            letter-spacing: 1px;
+        }
+
+        .matrix-container { overflow-x: auto; padding: 20px; }
+        .matrix-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        
+        .matrix-table th { 
+            padding: 20px 10px; 
+            font-size: 0.65rem; 
+            color: #64748B; 
+            text-transform: uppercase; 
+            letter-spacing: 1.5px;
+            text-align: center;
+        }
+        
+        .matrix-table td { 
+            border: 1px solid #F1F5F9; 
+            height: 80px; 
+            text-align: center; 
+            transition: 0.2s;
+            border-radius: 8px;
+        }
+
+        .matrix-table td:hover { background: #F8FAFC; transform: scale(1.02); z-index: 2; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+
+        .session-label { 
+            background: #F8FAFC; 
+            font-weight: 800; 
+            color: var(--emerald); 
+            cursor: pointer; 
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            width: 120px;
+        }
+
+        .daily-view { padding: 40px; }
+        .daily-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .daily-row { 
+            display: flex; 
+            align-items: center; 
+            gap: 20px; 
+            padding: 15px 25px; 
+            background: #F8FAFC;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 1px solid transparent;
+            transition: 0.3s;
+        }
+        .daily-row:hover { border-color: var(--gold); background: white; box-shadow: 0 10px 20px rgba(0,0,0,0.03); }
+
+        .daily-time { font-weight: 800; color: var(--emerald); font-size: 1.1rem; width: 80px; cursor: pointer; }
+        .daily-act-tag { 
+            background: var(--gold); 
+            color: white; 
+            padding: 4px 12px; 
+            border-radius: 6px; 
+            font-size: 0.65rem; 
+            font-weight: 800; 
+            text-transform: uppercase;
+        }
+        .daily-note { flex: 1; color: #475569; font-size: 0.95rem; font-weight: 500; }
+
+        .btn-add-main {
+            display: block; width: 100%; padding: 20px; border: 2px dashed var(--border);
+            background: transparent; color: #64748B; border-radius: 16px;
+            font-weight: 700; cursor: pointer; transition: 0.3s; margin-top: 20px;
+        }
+        .btn-add-main:hover { border-color: var(--emerald); color: var(--emerald); background: #F0FDF4; }
+
+        .copy-next-btn {
+            background: var(--gold-light); color: var(--gold); border: none;
+            padding: 10px 20px; border-radius: 12px; font-weight: 800; font-size: 0.7rem;
+            cursor: pointer; text-transform: uppercase;
+        }
+
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(6, 78, 59, 0.4); backdrop-filter: blur(8px); z-index: 1000; justify-content: center; align-items: center;
+        }
+        .modal-content { 
+            background: white; padding: 40px; border-radius: 28px; width: 100%; max-width: 340px; 
+            box-shadow: 0 30px 60px rgba(0,0,0,0.2); 
+        }
+        .modal-content input, .modal-content select { 
+            width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 12px; font-size: 1rem; box-sizing: border-box;
+        }
+        
+        .btn-modal-save { width: 100%; background: var(--emerald); color: white; border: none; padding: 166px; border-radius: 14px; font-weight: 800; cursor: pointer; margin-bottom: 10px; }
+        /* Fix padding for save btn */
+        .btn-modal-save { padding: 16px !important; }
+        .btn-modal-cancel { width: 100%; background: #F1F5F9; color: #64748B; border: none; padding: 14px; border-radius: 14px; cursor: pointer; font-weight: 700; }
+        .btn-modal-del { width: 100%; background: none; color: var(--danger); border: none; padding: 10px; cursor: pointer; font-weight: 700; font-size: 0.8rem; margin-top: 10px; }
+
+        .hidden { display: none !important; }
+        .check-custom { width: 24px; height: 24px; accent-color: var(--gold); cursor: pointer; }
+
+        input[type="date"] { background: #F8FAFC; border: 1px solid var(--border); border-radius: 12px; padding: 10px 15px; font-family: inherit; font-weight: 700; color: var(--emerald); width: fit-content; outline: none; }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h2>Movement</h2>
+            </div>
+            <div class="nav-group">
+                <button class="tab-btn active" id="tabW" onclick="setView('weekly')">Weekly</button>
+                <button class="tab-btn" id="tabD" onclick="setView('daily')">Daily</button>
+            </div>
+        </header>
+
+        <div id="dateControl" class="hidden">
+            <label>Select Date</label>
+            <input type="date" id="globalDate">
+        </div>
+
+        <div id="weeklySection" class="matrix-container">
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th style="width:120px"></th>
+                        <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+                    </tr>
+                </thead>
+                <tbody id="matrixBody"></tbody>
+            </table>
+            <button onclick="addSessionRow()" class="btn-add-main">+ NEW PROTOCOL ROW</button>
+        </div>
+
+        <div id="dailySection" class="daily-view hidden">
+            <div class="daily-header">
+                <div>
+                    <h3 style="margin:0; color:var(--emerald)">Schedule</h3>
+                    <p style="margin:0; font-size: 0.8rem; color: #64748B;">Plan your specific movement flow</p>
+                </div>
+                <button class="copy-next-btn" onclick="copyToNextDay()">Duplicate to Next</button>
+            </div>
+            <div id="dailyList"></div>
+            <button class="btn-add-main" onclick="openDailyModal()">+ ADD TIME SLOT</button>
+        </div>
+    </div>
+</div>
+
+<div id="dailyModal" class="modal-overlay">
+    <div class="modal-content">
+        <h4 style="margin:0 0 20px 0; text-transform:uppercase; letter-spacing:1px">Activity Details</h4>
+        <input type="time" id="inTime">
+        <select id="inType">
+            <option>Yoga</option><option>Jogging</option><option>Running</option><option>Cardio</option><option>Strength</option><option>Rest</option>
+        </select>
+        <input type="text" id="inNote" placeholder="Notes (e.g. 15min Flow)">
+        <button class="btn-modal-save" onclick="saveDailySlot()">Confirm</button>
+        <button class="btn-modal-cancel" onclick="closeDailyModal()">Cancel</button>
+        <button id="delDailyBtn" class="btn-modal-del" onclick="deleteDailySlot()">Delete Activity</button>
+    </div>
+</div>
+
+<div id="sessionModal" class="modal-overlay">
+    <div class="modal-content">
+        <h4 style="margin:0 0 20px 0;">Rename Protocol</h4>
+        <input type="text" id="sessionTitleInput">
+        <button class="btn-modal-save" onclick="saveSessionName()">Update</button>
+        <button class="btn-modal-cancel" onclick="document.getElementById('sessionModal').style.display='none'">Cancel</button>
+        <button class="btn-modal-del" onclick="deleteSessionRow()">Delete Row</button>
+    </div>
+</div>
+
+<div id="activityModal" class="modal-overlay">
+    <div class="modal-content">
+        <h4 style="margin:0 0 20px 0;">Weekly Goal</h4>
+        <input type="text" id="activityTitleInput" placeholder="What's the plan?">
+        <button class="btn-modal-save" onclick="saveActivityCell()">Save</button>
+        <button class="btn-modal-cancel" onclick="document.getElementById('activityModal').style.display='none'">Cancel</button>
+        <button class="btn-modal-del" onclick="deleteActivityCell()">Clear Cell</button>
+    </div>
+</div>
+
+<script>
+    window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+    let sessions = JSON.parse(localStorage.getItem('move_sessions')) || ["Morning", "Afternoon"];
+    let weeklyMatrix = JSON.parse(localStorage.getItem('move_matrix')) || {};
+    let dailyLogs = JSON.parse(localStorage.getItem('move_daily_sync')) || {};
+    
+    let editIdx = null;
+    let editSessionIdx = null;
+    let currentCellKey = null;
+    let selectedDate = new Date().toISOString().split('T')[0];
+
+    window.onload = () => {
+        document.getElementById('globalDate').value = selectedDate;
+        renderAll();
+    };
+
+    document.getElementById('globalDate').onchange = (e) => { 
+        selectedDate = e.target.value; 
+        renderDaily(); 
+    };
+
+    function setView(v) {
+        document.getElementById('weeklySection').classList.toggle('hidden', v !== 'weekly');
+        document.getElementById('dailySection').classList.toggle('hidden', v !== 'daily');
+        document.getElementById('tabW').classList.toggle('active', v === 'weekly');
+        document.getElementById('tabD').classList.toggle('active', v === 'daily');
+        
+        // Controlled logic to show date container only in daily view
+        document.getElementById('dateControl').classList.toggle('hidden', v === 'weekly');
+    }
+
+    function renderWeekly() {
+        const body = document.getElementById('matrixBody');
+        body.innerHTML = '';
+        const daysArr = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+        
+        sessions.forEach((s, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="session-label" onclick="openSessionModal(${idx})">${s}</td>`;
+            daysArr.forEach(d => {
+                const key = `${s}-${d}`;
+                const val = weeklyMatrix[key] || "";
+                tr.innerHTML += `<td onclick="openActivityModal('${key.replace(/'/g, "\\'")}')" 
+                    style="cursor:pointer; color:var(--gold); font-weight:700; font-size:0.75rem">
+                    ${val || ''}
+                </td>`;
+            });
+            body.appendChild(tr);
+        });
+    }
+
+    function renderDaily() {
+        const list = document.getElementById('dailyList');
+        list.innerHTML = '';
+        if (!dailyLogs[selectedDate]) dailyLogs[selectedDate] = [];
+        const dayData = dailyLogs[selectedDate].sort((a,b) => a.time.localeCompare(b.time));
+        
+        dayData.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'daily-row';
+            row.innerHTML = `
+                <div class="daily-time" onclick="openDailyModal(${idx})">${item.time}</div>
+                <div class="daily-act-tag">${item.type}</div>
+                <div class="daily-note">${item.note}</div>
+                <input type="checkbox" class="check-custom"
+                    ${item.done ? 'checked' : ''} onclick="toggleDaily(${idx})">
+            `;
+            list.appendChild(row);
+        });
+        syncToHub();
+    }
+
+    function copyToNextDay() {
+        if (!dailyLogs[selectedDate] || dailyLogs[selectedDate].length === 0) return;
+        const current = new Date(selectedDate);
+        current.setDate(current.getDate() + 1);
+        const nextDate = current.toISOString().split('T')[0];
+        dailyLogs[nextDate] = dailyLogs[selectedDate].map(task => ({ ...task, done: false }));
+        saveToStorage();
+        selectedDate = nextDate;
+        document.getElementById('globalDate').value = selectedDate;
+        renderDaily();
+    }
+
+    function openDailyModal(idx = null) {
+        editIdx = idx;
+        const delBtn = document.getElementById('delDailyBtn');
+        if (idx !== null) {
+            const item = dailyLogs[selectedDate][idx];
+            document.getElementById('inTime').value = item.time;
+            document.getElementById('inType').value = item.type;
+            document.getElementById('inNote').value = item.note;
+            delBtn.classList.remove('hidden');
+        } else {
+            document.getElementById('inTime').value = "08:00";
+            document.getElementById('inNote').value = "";
+            delBtn.classList.add('hidden');
+        }
+        document.getElementById('dailyModal').style.display = 'flex';
+    }
+
+    function closeDailyModal() { document.getElementById('dailyModal').style.display = 'none'; }
+
+    function saveDailySlot() {
+        const timeVal = document.getElementById('inTime').value;
+        if(!timeVal) return;
+        const newData = {
+            time: timeVal, 
+            type: document.getElementById('inType').value,
+            note: document.getElementById('inNote').value,
+            done: editIdx !== null ? dailyLogs[selectedDate][editIdx].done : false
+        };
+        if (editIdx !== null) dailyLogs[selectedDate][editIdx] = newData;
+        else dailyLogs[selectedDate].push(newData);
+        saveToStorage(); renderDaily(); closeDailyModal();
+    }
+
+    function deleteDailySlot() {
+        dailyLogs[selectedDate].splice(editIdx, 1);
+        saveToStorage(); renderDaily(); closeDailyModal();
+    }
+
+    function openSessionModal(idx) { 
+        editSessionIdx = idx; 
+        document.getElementById('sessionTitleInput').value = sessions[idx];
+        document.getElementById('sessionModal').style.display = 'flex'; 
+    }
+
+    function saveSessionName() { 
+        sessions[editSessionIdx] = document.getElementById('sessionTitleInput').value; 
+        saveToStorage(); renderWeekly(); document.getElementById('sessionModal').style.display='none'; 
+    }
+
+    function deleteSessionRow() {
+        sessions.splice(editSessionIdx, 1);
+        saveToStorage(); renderWeekly(); document.getElementById('sessionModal').style.display='none';
+    }
+
+    function openActivityModal(key) { 
+        currentCellKey = key; 
+        document.getElementById('activityTitleInput').value = weeklyMatrix[key] || "";
+        document.getElementById('activityModal').style.display = 'flex'; 
+    }
+
+    function saveActivityCell() { 
+        weeklyMatrix[currentCellKey] = document.getElementById('activityTitleInput').value; 
+        saveToStorage(); renderWeekly(); document.getElementById('activityModal').style.display='none'; 
+    }
+
+    function deleteActivityCell() {
+        delete weeklyMatrix[currentCellKey];
+        saveToStorage(); renderWeekly(); document.getElementById('activityModal').style.display='none';
+    }
+
+    function toggleDaily(idx) {
+        dailyLogs[selectedDate][idx].done = !dailyLogs[selectedDate][idx].done;
+        saveToStorage(); renderDaily();
+    }
+
+    function saveToStorage() {
+        localStorage.setItem('move_sessions', JSON.stringify(sessions));
+        localStorage.setItem('move_matrix', JSON.stringify(weeklyMatrix));
+        localStorage.setItem('move_daily_sync', JSON.stringify(dailyLogs));
+        syncToHub();
+    }
+
+    function syncToHub() {
+        const syncData = { date: selectedDate, tasks: dailyLogs[selectedDate] || [] };
+        localStorage.setItem('pro_movement_tasks', JSON.stringify(syncData));
+    }
+
+    function addSessionRow() { sessions.push("New Protocol"); saveToStorage(); renderWeekly(); }
+    function renderAll() { renderWeekly(); renderDaily(); }
+    
+    if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Hub - Emerald & Gold Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Emerald & Gold Theme */
+            --bg-color: #F8F9FA;
+            --card-bg: #ffffff;
+            --text-main: #1A1A1A;
+            --text-sub: #64748B;
+            --border: #E2E8F0;
+            --accent-primary: #064E3B; /* Emerald */
+            --accent-secondary: #D97706; /* Gold */
+            --success: #10B981;
+            --danger: #EF4444;
+            --high: #EF4444;
+            --medium: #F59E0B;
+            --low: #10B981;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-color); color: var(--text-main); line-height: 1.6; }
+
+        header {
+            background: var(--accent-primary);
+            color: white; padding: 2rem 1rem 4rem; 
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        header::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 8px; background: var(--accent-secondary); }
+
+        .header-top { display: flex; justify-content: space-between; align-items: center; max-width: 1000px; margin: 0 auto; }
+        
+        .home-btn {
+            background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 0.8rem;
+        }
+
+        .nav-tabs { display: flex; justify-content: center; gap: 10px; margin-top: 25px; }
+        .tab-btn {
+            padding: 10px 20px; border: none; background: transparent;
+            color: rgba(255,255,255,0.7); cursor: pointer; font-weight: 600; transition: 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-btn.active { color: white; border-bottom-color: var(--accent-secondary); }
+
+        .container { max-width: 1000px; margin: -2rem auto 2rem; padding: 0 15px; position: relative; z-index: 10; }
+        .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        
+        h3 { color: var(--accent-primary); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1.5rem; font-size: 1.1rem; }
+
+        button { cursor: pointer; border: none; border-radius: 50px; transition: 0.2s; }
+        .add-btn { background: var(--accent-primary); color: white; padding: 10px 20px; font-weight: 700; text-transform: uppercase; font-size: 0.75rem; }
+
+        .schedule-table { width: 100%; border-collapse: collapse; }
+        .schedule-table td { padding: 15px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .time-col { width: 100px; font-weight: 800; color: var(--accent-secondary); cursor: pointer; font-size: 0.9rem; }
+        
+        .item-row { 
+            display: flex; align-items: center; gap: 12px; background: var(--bg-color); 
+            padding: 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; 
+            border-left: 3px solid transparent; transition: 0.2s;
+        }
+        .item-row:hover { transform: translateX(5px); background: #f1f5f9; }
+        .completed { opacity: 0.5; filter: grayscale(1); }
+        .completed span { text-decoration: line-through; }
+
+        .priority-badge { margin-left: auto; padding: 3px 10px; border-radius: 4px; font-size: 0.65rem; color: white; font-weight: 800; text-transform: uppercase; }
+        .due-date { font-size: 0.7rem; color: var(--accent-secondary); font-weight: 600; display: block; margin-top: 2px; }
+
+        .sync-header { font-size: 0.7rem; font-weight: 800; color: var(--accent-primary); text-transform: uppercase; margin: 25px 0 10px; padding-left: 5px; border-left: 3px solid var(--accent-secondary); }
+
+        .matrix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .quadrant { background: #fff; border: 1px solid var(--border); padding: 15px; border-radius: 12px; min-height: 180px; position: relative; }
+        .quadrant strong { display: block; margin-bottom: 10px; font-size: 0.85rem; color: var(--text-sub); }
+        .q-1 { border-top: 4px solid var(--high); }
+        .q-2 { border-top: 4px solid var(--medium); }
+        .quadrant button { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; background: var(--bg-color); color: var(--accent-primary); font-weight: bold; border-radius: 50%; }
+
+        /* Modal Styling */
+        .overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(6, 78, 59, 0.4); backdrop-filter: blur(4px); z-index:200; }
+        .modal { 
+            position: fixed; top:50%; left:50%; transform:translate(-50%, -50%);
+            background:white; padding:30px; border-radius:15px; z-index:201; width:90%; max-width:400px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+        }
+        .modal h4 { margin-bottom: 20px; color: var(--accent-primary); font-weight: 800; }
+        .modal input, .modal select, .modal textarea { width: 100%; margin-bottom: 15px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color); font-family: inherit; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-del { background: var(--danger); color: white; flex: 1; padding: 12px; font-weight: bold; }
+        .btn-save { background: var(--accent-primary); color: white; flex: 2; padding: 12px; font-weight: bold; }
+
+        #globalDatePicker { background: rgba(255,255,255,0.2); color: white; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); font-weight: bold; outline: none; }
+
+        @media (max-width: 600px) { .matrix-grid { grid-template-columns: 1fr; } .header-top { flex-direction: column; gap: 15px; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <h2 style="font-weight: 800; letter-spacing: -1px;">SMART HUB</h2>
+        <input type="date" id="globalDatePicker">
+    </div>
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('schedule')">SCHEDULE</button>
+        <button class="tab-btn" onclick="switchTab('tasks')">TASKS</button>
+        <button class="tab-btn" onclick="switchTab('matrix')">MATRIX</button>
+    </div>
+</header>
+
+<div class="container">
+    <div id="scheduleTab" class="tab-content">
+        <div class="card">
+            <h3>Daily Itinerary</h3>
+            <table class="schedule-table"><tbody id="scheduleBody"></tbody></table>
+            <div style="margin-top: 25px; display:flex; gap:10px; justify-content:center; align-items: center;">
+                <input type="time" id="newTimeInput" style="padding:10px; border-radius:50px; border:1px solid var(--border); outline: none;">
+                <button class="add-btn" onclick="addTimeSlot()">+ Add Time Slot</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tasksTab" class="tab-content" style="display:none;">
+        <div class="card">
+            <h3>Priority Objectives</h3>
+            <div id="taskList"></div>
+            <button class="add-btn" style="width:100%; margin-top:20px; border-radius: 8px; height: 50px;" onclick="openTaskModal()">+ Create New Task</button>
+        </div>
+    </div>
+
+    <div id="matrixTab" class="tab-content" style="display:none;">
+        <div class="card">
+            <h3>Eisenhower Strategy Matrix</h3>
+            <div class="matrix-grid">
+                <div class="quadrant q-1" id="q1" ondrop="drop(event, 1)" ondragover="allowDrop(event)">
+                    <strong>🔴 CRITICAL & URGENT</strong><div id="matrix-1"></div><button onclick="openMatrixModal(1)">+</button>
+                </div>
+                <div class="quadrant q-2" id="q2" ondrop="drop(event, 2)" ondragover="allowDrop(event)">
+                    <strong>🟡 STRATEGIC PLANNING</strong><div id="matrix-2"></div><button onclick="openMatrixModal(2)">+</button>
+                </div>
+                <div class="quadrant" id="q3" ondrop="drop(event, 3)" ondragover="allowDrop(event)">
+                    <strong>🔵 DELEGATE / SYSTEMIZE</strong><div id="matrix-3"></div><button onclick="openMatrixModal(3)">+</button>
+                </div>
+                <div class="quadrant" id="q4" ondrop="drop(event, 4)" ondragover="allowDrop(event)">
+                    <strong>⚪ ELIMINATE / LOW VALUE</strong><div id="matrix-4"></div><button onclick="openMatrixModal(4)">+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+   window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+    let appData = JSON.parse(localStorage.getItem("hubData")) || {};
+    let selectedDate = new Date().toISOString().split("T")[0];
+
+    document.getElementById("globalDatePicker").value = selectedDate;
+    document.getElementById("globalDatePicker").onchange = (e) => { 
+        selectedDate = e.target.value; 
+        renderAll(); 
+    };
+
+    function getDayData() {
+        if (!appData[selectedDate]) {
+            appData[selectedDate] = { schedule: {}, tasks: [], matrix: { 1: [], 2: [], 3: [], 4: [] } };
+        }
+        return appData[selectedDate];
+    }
+
+    function save() { localStorage.setItem("hubData", JSON.stringify(appData)); }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId + 'Tab').style.display = 'block';
+        event.currentTarget.classList.add('active');
+        if(tabId === 'tasks') renderTasks();
+        if(tabId === 'matrix') renderMatrix();
+        if(tabId === 'schedule') renderSchedule();
+    }
+
+    // --- SYNC HELPERS (Kept identical) ---
+    function getStudyTasksForDate() {
+        const studyTasks = JSON.parse(localStorage.getItem('pro_study_tasks')) || [];
+        return studyTasks.filter(t => t.date === selectedDate);
+    }
+
+    function getMovementTasksForDate() {
+        const moveData = JSON.parse(localStorage.getItem('move_daily_sync')) || {};
+        return moveData[selectedDate] || [];
+    }
+
+    // --- SCHEDULE LOGIC ---
+    function renderSchedule() {
+        const container = document.getElementById("scheduleBody");
+        container.innerHTML = "";
+        const sched = getDayData().schedule;
+        const moveTasks = getMovementTasksForDate();
+
+        let allTimes = new Set(Object.keys(sched));
+        moveTasks.forEach(m => allTimes.add(m.time));
+
+        Array.from(allTimes).sort().forEach(time => {
+            const row = document.createElement("tr");
+            const movesAtThisTime = moveTasks.filter(m => m.time === time);
+            const localActs = sched[time] || [];
+
+            row.innerHTML = `
+                <td class="time-col" onclick="editTimeSlot('${time}')">${time}</td>
+                <td>
+                    ${movesAtThisTime.map(m => `
+                        <div class="item-row" style="border-left: 3px solid var(--accent-secondary); background: #FFFBEB;">
+                            <input type="checkbox" ${m.done ? 'checked' : ''} disabled>
+                            <span style="font-weight:700; color:var(--accent-primary)">[MOVEMENT] ${m.type}</span>
+                            <span style="font-size:0.8rem; margin-left:5px;">${m.note}</span>
+                        </div>
+                    `).join('')}
+                    ${localActs.map((act, idx) => `
+                        <div class="item-row ${act.done ? 'completed' : ''}" onclick="editScheduleAct('${time}', ${idx})">
+                            <input type="checkbox" ${act.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleScheduleAct('${time}', ${idx})">
+                            <span>${act.text}</span>
+                        </div>
+                    `).join('')}
+                    <button class="add-btn" style="padding:4px 12px; font-size:10px; background:var(--bg-color); color:var(--accent-primary); border:1px solid var(--border);" onclick="openAddActivityModal('${time}')">+ New Activity</button>
+                </td>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function addTimeSlot() {
+        const t = document.getElementById("newTimeInput").value;
+        if (!t) return;
+        getDayData().schedule[t] = [];
+        save(); renderSchedule();
+    }
+
+    function editTimeSlot(oldTime) {
+        showModal(`
+            <h4>Edit Time Slot</h4>
+            <input type="time" id="edit-time-val" value="${oldTime}">
+            <div class="modal-btns">
+                <button class="btn-del" onclick="deleteTime('${oldTime}')">Delete</button>
+                <button class="btn-save" onclick="saveTimeEdit('${oldTime}')">Update</button>
+            </div>
+        `);
+    }
+
+    function saveTimeEdit(oldTime) {
+        const newTime = document.getElementById("edit-time-val").value;
+        if(newTime && newTime !== oldTime) {
+            getDayData().schedule[newTime] = getDayData().schedule[oldTime] || [];
+            delete getDayData().schedule[oldTime];
+            save(); closeModal(); renderSchedule();
+        }
+    }
+
+    function deleteTime(time) { delete getDayData().schedule[time]; save(); closeModal(); renderSchedule(); }
+
+    function openAddActivityModal(time) {
+        showModal(`
+            <h4>Add Activity at ${time}</h4>
+            <input type="text" id="new-act-val" placeholder="What's the plan?">
+            <div class="modal-btns">
+                <button class="btn-save" onclick="confirmAddActivity('${time}')">Add to Schedule</button>
+            </div>
+        `);
+    }
+
+    function confirmAddActivity(time) {
+        const val = document.getElementById("new-act-val").value;
+        if (val) { 
+            if(!getDayData().schedule[time]) getDayData().schedule[time] = [];
+            getDayData().schedule[time].push({ text: val, done: false }); 
+            save(); closeModal(); renderSchedule(); 
+        }
+    }
+
+    function toggleScheduleAct(time, idx) { getDayData().schedule[time][idx].done = !getDayData().schedule[time][idx].done; save(); renderSchedule(); }
+    function editScheduleAct(time, idx) {
+        const act = getDayData().schedule[time][idx];
+        showModal(`
+            <h4>Edit Activity</h4>
+            <input type="text" id="edit-act-val" value="${act.text}">
+            <div class="modal-btns">
+                <button class="btn-del" onclick="deleteScheduleAct('${time}', ${idx})">Remove</button>
+                <button class="btn-save" onclick="saveScheduleAct('${time}', ${idx})">Save Changes</button>
+            </div>
+        `);
+    }
+    function saveScheduleAct(time, idx) { getDayData().schedule[time][idx].text = document.getElementById("edit-act-val").value; save(); closeModal(); renderSchedule(); }
+    function deleteScheduleAct(time, idx) { getDayData().schedule[time].splice(idx,1); save(); closeModal(); renderSchedule(); }
+
+    // --- TASKS LOGIC ---
+    function renderTasks() {
+        const container = document.getElementById("taskList");
+        container.innerHTML = "";
+        
+        getDayData().tasks.forEach((t, idx) => {
+            const div = document.createElement("div");
+            div.className = `item-row ${t.done ? 'completed' : ''}`;
+            div.onclick = () => editTask(idx);
+            div.innerHTML = `
+                <input type="checkbox" ${t.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleTask(${idx})">
+                <span style="flex:1">${t.text}</span>
+                <span class="priority-badge" style="background:var(--${t.priority})">${t.priority}</span>
+            `;
+            container.appendChild(div);
+        });
+
+        const moveTasks = getMovementTasksForDate();
+        if (moveTasks.length > 0) {
+            const mHeader = document.createElement("div");
+            mHeader.className = "sync-header";
+            mHeader.innerText = "🏃 Movement Hub (Synced)";
+            container.appendChild(mHeader);
+
+            moveTasks.forEach(m => {
+                const div = document.createElement("div");
+                div.className = "item-row";
+                div.style.borderLeft = "4px solid var(--accent-secondary)";
+                div.style.background = "#FFFBEB";
+                div.innerHTML = `
+                    <input type="checkbox" ${m.done ? 'checked' : ''} disabled>
+                    <div style="flex:1">
+                        <span style="font-weight:bold; color:var(--accent-primary)">${m.time} - ${m.type}</span>
+                        <div style="font-size:0.75rem; color:var(--text-sub);">${m.note}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        const syncedStudy = getStudyTasksForDate();
+        if (syncedStudy.length > 0) {
+            const sHeader = document.createElement("div");
+            sHeader.className = "sync-header";
+            sHeader.innerText = "📚 Study Plan (Synced)";
+            container.appendChild(sHeader);
+
+            syncedStudy.forEach(t => {
+                const div = document.createElement("div");
+                div.className = "item-row";
+                div.style.borderLeft = "4px solid var(--accent-primary)";
+                div.innerHTML = `
+                    <span style="font-weight:bold; flex:1">${t.topic}</span>
+                    <span class="priority-badge" style="background:var(--accent-primary)">${t.status.toUpperCase()}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+    }
+
+    function openTaskModal() {
+        showModal(`
+            <h4>New Executive Task</h4>
+            <input type="text" id="m-task-text" placeholder="Task description...">
+            <select id="m-task-pri">
+                <option value="low">Priority: Low</option>
+                <option value="medium">Priority: Medium</option>
+                <option value="high">Priority: High</option>
+            </select>
+            <button class="btn-save" style="width:100%" onclick="saveNewTask()">Create Task</button>
+        `);
+    }
+
+    function saveNewTask() {
+        const text = document.getElementById("m-task-text").value;
+        const priority = document.getElementById("m-task-pri").value;
+        if(text) { getDayData().tasks.push({ text, priority, done: false }); save(); closeModal(); renderTasks(); }
+    }
+
+    function editTask(idx) {
+        const t = getDayData().tasks[idx];
+        showModal(`
+            <h4>Edit Task</h4>
+            <input type="text" id="e-task-text" value="${t.text}">
+            <select id="e-task-pri">
+                <option value="low" ${t.priority==='low'?'selected':''}>Low</option>
+                <option value="medium" ${t.priority==='medium'?'selected':''}>Medium</option>
+                <option value="high" ${t.priority==='high'?'selected':''}>High</option>
+            </select>
+            <div class="modal-btns">
+                <button class="btn-del" onclick="deleteTask(${idx})">Delete</button>
+                <button class="btn-save" onclick="saveTaskEdit(${idx})">Save</button>
+            </div>
+        `);
+    }
+
+    function saveTaskEdit(idx) {
+        getDayData().tasks[idx].text = document.getElementById("e-task-text").value;
+        getDayData().tasks[idx].priority = document.getElementById("e-task-pri").value;
+        save(); closeModal(); renderTasks();
+    }
+
+    function deleteTask(idx) { getDayData().tasks.splice(idx,1); save(); closeModal(); renderTasks(); }
+    function toggleTask(idx) { getDayData().tasks[idx].done = !getDayData().tasks[idx].done; save(); renderTasks(); }
+
+    // --- MATRIX LOGIC ---
+    function renderMatrix() {
+        for(let i=1; i<=4; i++) {
+            const container = document.getElementById(`matrix-${i}`);
+            container.innerHTML = "";
+            getDayData().matrix[i].forEach((m, idx) => {
+                const div = document.createElement("div");
+                div.className = "item-row";
+                div.draggable = true;
+                div.onclick = () => editMatrixItem(i, idx);
+                div.ondragstart = (e) => { e.dataTransfer.setData("idx", idx); e.dataTransfer.setData("from", i); };
+                div.innerHTML = `<div style="flex:1"><span>${m.text}</span> ${m.due ? `<small class="due-date">📅 ${m.due}</small>`:''}</div>`;
+                container.appendChild(div);
+            });
+        }
+    }
+
+    function openMatrixModal(q) {
+        showModal(`
+            <h4>Add to Matrix</h4>
+            <input type="text" id="m-mat-text" placeholder="Strategic task...">
+            <input type="date" id="m-mat-due">
+            <button class="btn-save" style="width:100%" onclick="saveMatrix(${q})">Add to Quadrant</button>
+        `);
+    }
+
+    function saveMatrix(q) {
+        const text = document.getElementById("m-mat-text").value;
+        const due = document.getElementById("m-mat-due").value;
+        if(text) { getDayData().matrix[q].push({ text, due }); save(); closeModal(); renderMatrix(); }
+    }
+
+    function editMatrixItem(q, idx) {
+        const item = getDayData().matrix[q][idx];
+        showModal(`
+            <h4>Edit Matrix Item</h4>
+            <input type="text" id="e-mat-text" value="${item.text}">
+            <input type="date" id="e-mat-due" value="${item.due || ''}">
+            <div class="modal-btns">
+                <button class="btn-del" onclick="deleteMatrix(${q}, ${idx})">Delete</button>
+                <button class="btn-save" onclick="saveMatrixEdit(${q}, ${idx})">Save</button>
+            </div>
+        `);
+    }
+
+    function saveMatrixEdit(q, idx) {
+        getDayData().matrix[q][idx].text = document.getElementById("e-mat-text").value;
+        getDayData().matrix[q][idx].due = document.getElementById("e-mat-due").value;
+        save(); closeModal(); renderMatrix();
+    }
+
+    function deleteMatrix(q, idx) { getDayData().matrix[q].splice(idx, 1); save(); closeModal(); renderMatrix(); }
+    function allowDrop(e) { e.preventDefault(); }
+    function drop(e, to) {
+        e.preventDefault();
+        const idx = e.dataTransfer.getData("idx");
+        const from = e.dataTransfer.getData("from");
+        const item = getDayData().matrix[from].splice(idx, 1)[0];
+        getDayData().matrix[to].push(item);
+        save(); renderMatrix();
+    }
+
+    // --- SHARED UI ---
+    function showModal(html) {
+        closeModal();
+        const overlay = document.createElement("div"); overlay.className = "overlay"; overlay.onclick = closeModal;
+        const modal = document.createElement("div"); modal.className = "modal"; modal.innerHTML = html;
+        document.body.appendChild(overlay); document.body.appendChild(modal);
+    }
+    function closeModal() { document.querySelectorAll(".overlay, .modal").forEach(el => el.remove()); }
+    function renderAll() { renderSchedule(); renderTasks(); renderMatrix(); }
+
+    renderAll();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>

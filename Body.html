@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body Intelligence & Grooming Archive</title>
+    <style>
+        :root {
+            --emerald: #064E3B; --gold: #D97706; --bg: #F8F9FA;
+            --white: #ffffff; --text: #1A1A1A; --border: #E2E8F0;
+            --subtext: #64748B;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: var(--text); padding-bottom: 50px; }
+
+        header { 
+            background: var(--emerald); color: white; padding: 2rem 1rem; 
+            text-align: center; position: relative;
+        }
+        header::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: var(--gold); }
+
+        .tab-wrapper {
+            background: var(--white); border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100; overflow-x: auto; display: flex;
+            scrollbar-width: none;
+        }
+        .tab-wrapper::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            padding: 15px 20px; border: none; background: none; white-space: nowrap;
+            font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
+            color: var(--subtext); cursor: pointer; border-bottom: 3px solid transparent;
+        }
+        .tab-btn.active { color: var(--emerald); border-bottom-color: var(--gold); }
+
+        .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+
+        .card { background: var(--white); border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+        h3 { margin: 0 0 15px; font-size: 0.85rem; color: var(--emerald); text-transform: uppercase; letter-spacing: 1px; }
+
+        label { display: block; font-size: 0.65rem; font-weight: 800; color: var(--subtext); margin-bottom: 4px; text-transform: uppercase; }
+        input, select, textarea { 
+            width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border); 
+            border-radius: 8px; font-size: 0.9rem; background: #F9FAFB;
+        }
+
+        .btn-save { 
+            background: var(--emerald); color: white; border: none; padding: 14px; 
+            border-radius: 8px; width: 100%; font-weight: 800; text-transform: uppercase; cursor: pointer;
+        }
+
+        /* Expandable Report Styling */
+        .report-section { margin-bottom: 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+        .report-header { 
+            background: var(--white); padding: 15px; cursor: pointer; 
+            display: flex; justify-content: space-between; align-items: center;
+            font-weight: 800; font-size: 0.75rem; text-transform: uppercase; color: var(--emerald);
+        }
+        .report-header::after { content: '+'; color: var(--gold); font-size: 1.2rem; }
+        .report-section.open .report-header::after { content: '−'; }
+        
+        .report-body { display: none; background: #fdfdfd; padding: 15px; border-top: 1px solid var(--border); }
+        .report-section.open .report-body { display: block; }
+
+        .entry-card { background: white; border: 1px solid var(--border); padding: 10px; margin-bottom: 10px; border-radius: 6px; position: relative; }
+        .entry-date { font-size: 0.65rem; color: var(--gold); font-weight: 800; }
+        .delete-link { color: #EF4444; font-size: 0.65rem; cursor: pointer; text-decoration: underline; margin-top: 8px; display: inline-block; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="margin:0; letter-spacing: -1px;">Body Intelligence & Grooming Archive</h2>
+</header>
+
+<div class="tab-wrapper">
+    <button class="tab-btn active" onclick="showTab('skin', this)">Skin</button>
+    <button class="tab-btn" onclick="showTab('body', this)">Body</button>
+    <button class="tab-btn" onclick="showTab('fragrance', this)">Scent</button>
+    <button class="tab-btn" onclick="showTab('challenges', this)">Challenges</button>
+    <button class="tab-btn" onclick="showTab('grooming', this)">Grooming</button>
+    <button class="tab-btn" onclick="showTab('social', this)">Social</button>
+    <button class="tab-btn" onclick="showTab('reports', this)" style="color:var(--gold)">Reports</button>
+</div>
+
+<div class="container">
+    <div id="skin" class="tab-content active">
+        <div class="card">
+            <h3>Product Quick-Reference Grid</h3>
+            <div style="overflow-x: auto; margin-bottom: 20px;">
+                <table id="skinGrid" style="width:100%; border-collapse: collapse; font-size: 0.8rem;">
+                    <thead>
+                        <tr style="background: var(--emerald); color: white;">
+                            <th style="padding: 8px; border: 1px solid var(--border);">Product</th>
+                            <th style="padding: 8px; border: 1px solid var(--border);">Type</th>
+                            <th style="padding: 8px; border: 1px solid var(--border);">Freq</th>
+                            <th style="padding: 8px; border: 1px solid var(--border);"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="skinGridBody">
+                        </tbody>
+                </table>
+                <button class="btn-save" style="margin-top: 10px; padding: 8px; font-size: 0.7rem; background: var(--gold);" onclick="addGridRow()">+ Add Row to Grid</button>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+
+            <h3>Skin Care Analysis (Logged to Reports)</h3>
+            <label>Product Name</label><input type="text" id="skinName">
+            <label>Description</label><input type="text" id="skinDesc">
+            <div style="display:flex; gap:10px">
+                <div style="flex:1"><label>Start</label><input type="date" id="skinStart"></div>
+                <div style="flex:1"><label>End</label><input type="date" id="skinEnd"></div>
+            </div>
+            <label>Frequency</label><input type="text" id="skinFreq" placeholder="e.g. Twice daily">
+            <label>Results</label><textarea id="skinRes" placeholder="Observations..."></textarea>
+            <label>Problems</label><input type="text" id="skinProb">
+            <button class="btn-save" onclick="saveData('skin')">Log Routine</button>
+        </div>
+    </div>
+
+    <div id="body" class="tab-content">
+        <div class="card">
+            <h3>Body Reports</h3>
+            <label>Test Name</label><input type="text" id="bodyTest">
+            <label>Date</label><input type="date" id="bodyDate">
+            <label>Result</label><textarea id="bodyRes"></textarea>
+            <button class="btn-save" onclick="saveData('body')">Save Report</button>
+        </div>
+    </div>
+
+    <div id="social" class="tab-content">
+        <div class="card">
+            <h3>Social Archive</h3>
+            <label>Date</label><input type="date" id="socialDate">
+            <label>Event Name</label><input type="text" id="socialEvent">
+            <label>Place</label><input type="text" id="socialPlace">
+            <label>People</label><input type="text" id="socialPeople">
+            <label>Feelings / Review</label><textarea id="socialReview"></textarea>
+            <button class="btn-save" onclick="saveData('social')">Archive Event</button>
+        </div>
+    </div>
+
+    <div id="fragrance" class="tab-content">
+        <div class="card"><h3>Fragrance</h3><label>Type</label><input type="text" id="fType"><label>Product</label><input type="text" id="fProd"><label>Review</label><textarea id="fRev"></textarea><button class="btn-save" onclick="saveData('fragrance')">Save</button></div>
+    </div>
+    <div id="challenges" class="tab-content">
+        <div class="card"><h3>Challenges</h3><label>Title</label><input type="text" id="cTitle"><label>Days</label><input type="number" id="cDays"><label>Review</label><textarea id="cRev"></textarea><button class="btn-save" onclick="saveData('challenges')">Save</button></div>
+    </div>
+    <div id="grooming" class="tab-content">
+        <div class="card"><h3>Grooming</h3><label>Act</label><input type="text" id="gAct"><label>Date</label><input type="date" id="gDate"><label>Parts</label><input type="text" id="gParts"><label>Review</label><textarea id="gRev"></textarea><button class="btn-save" onclick="saveData('grooming')">Save</button></div>
+    </div>
+
+    <div id="reports" class="tab-content">
+        <div id="accordionContainer"></div>
+    </div>
+</div>
+
+<script>
+      window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+    let hubDB = JSON.parse(localStorage.getItem('exec_hub_db_v2')) || {
+        skin: [], body: [], fragrance: [], challenges: [], grooming: [], social: []
+    };
+
+    function showTab(id, btn) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        if(id === 'reports') renderAccordion();
+    }
+
+    function saveData(cat) {
+        const entry = { id: Date.now() };
+        const inputs = document.getElementById(cat).querySelectorAll('input, textarea');
+        inputs.forEach(i => { entry[i.id] = i.value; });
+        
+        hubDB[cat].unshift(entry);
+        localStorage.setItem('exec_hub_db_v2', JSON.stringify(hubDB));
+        alert("Intelligence Logged.");
+        inputs.forEach(i => i.value = '');
+    }
+
+    function renderAccordion() {
+        const container = document.getElementById('accordionContainer');
+        container.innerHTML = '';
+
+        Object.keys(hubDB).forEach(cat => {
+            const section = document.createElement('div');
+            section.className = 'report-section';
+            
+            section.innerHTML = `
+                <div class="report-header" onclick="toggleSection(this)">${cat} (${hubDB[cat].length})</div>
+                <div class="report-body">
+                    ${hubDB[cat].map(item => renderEntry(cat, item)).join('')}
+                </div>
+            `;
+            container.appendChild(section);
+        });
+    }
+
+    function renderEntry(cat, item) {
+        let fields = Object.entries(item)
+            .filter(([k]) => k !== 'id')
+            .map(([k, v]) => `<div><strong style="text-transform:capitalize; font-size:0.7rem;">${k.replace(/[a-z](?=[A-Z])/g, '$& ')}:</strong> ${v}</div>`)
+            .join('');
+
+        return `<div class="entry-card">${fields}<span class="delete-link" onclick="deleteEntry('${cat}', ${item.id})">Delete</span></div>`;
+    }
+
+    function toggleSection(header) {
+        const section = header.parentElement;
+        const isOpen = section.classList.contains('open');
+        // Close others
+        document.querySelectorAll('.report-section').forEach(s => s.classList.remove('open'));
+        // Toggle current
+        if (!isOpen) section.classList.add('open');
+    }
+
+    function deleteEntry(cat, id) {
+        if(confirm("Delete entry?")) {
+            hubDB[cat] = hubDB[cat].filter(i => i.id !== id);
+            localStorage.setItem('exec_hub_db_v2', JSON.stringify(hubDB));
+            renderAccordion();
+        }
+    }
+    // Grid Logic for Skin Tab (Not included in Reports)
+    let gridDB = JSON.parse(localStorage.getItem('skin_grid_db')) || [];
+
+    function renderSkinGrid() {
+        const tbody = document.getElementById('skinGridBody');
+        tbody.innerHTML = '';
+        gridDB.forEach((row, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="text" value="${row.name || ''}" onchange="updateGrid(${index}, 'name', this.value)" style="margin:0; padding:5px; border:none; background:transparent;"></td>
+                <td><input type="text" value="${row.type || ''}" onchange="updateGrid(${index}, 'type', this.value)" style="margin:0; padding:5px; border:none; background:transparent;"></td>
+                <td><input type="text" value="${row.freq || ''}" onchange="updateGrid(${index}, 'freq', this.value)" style="margin:0; padding:5px; border:none; background:transparent;"></td>
+                <td style="text-align:center;"><span onclick="removeGridRow(${index})" style="color:var(--gold); cursor:pointer; font-weight:bold;">×</span></td>
+            `;
+            tr.style.borderBottom = "1px solid var(--border)";
+            tbody.appendChild(tr);
+        });
+    }
+
+    function addGridRow() {
+        gridDB.push({ name: '', type: '', freq: '' });
+        saveGrid();
+    }
+
+    function updateGrid(index, field, value) {
+        gridDB[index][field] = value;
+        saveGrid();
+    }
+
+    function removeGridRow(index) {
+        gridDB.splice(index, 1);
+        saveGrid();
+    }
+
+    function saveGrid() {
+        localStorage.setItem('skin_grid_db', JSON.stringify(gridDB));
+        renderSkinGrid();
+    }
+
+    // Update your existing window.onload to include grid rendering
+    const originalOnload = window.onload;
+    window.onload = function() {
+        if(originalOnload) originalOnload();
+        renderSkinGrid();
+    };
+     if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>

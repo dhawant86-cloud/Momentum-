@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallet - Emerald & Gold Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Emerald & Gold Theme Palette */
+            --bg-color: #F8F9FA;
+            --card-bg: #ffffff;
+            --text-main: #1A1A1A;
+            --text-sub: #64748B;
+            --border: #E2E8F0;
+            --accent-primary: #064E3B; /* Deep Emerald */
+            --accent-secondary: #D97706; /* Gold */
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --success: #10B981;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); margin: 0; padding: 15px; color: var(--text-main); line-height: 1.6; }
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        header { 
+            background: var(--accent-primary); color: white; padding: 25px; 
+            border-radius: 15px; display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 25px; box-shadow: 0 10px 25px rgba(6, 78, 59, 0.2);
+            position: relative; overflow: hidden;
+        }
+        header::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 5px; background: var(--accent-secondary); }
+
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 25px; }
+        .tab-btn { 
+            flex: 1; padding: 14px; border: none; border-radius: 12px; 
+            background: #E2E8F0; cursor: pointer; font-weight: 700; transition: 0.3s; 
+            color: var(--text-sub); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1px;
+        }
+        .tab-btn.active { background: var(--accent-primary); color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+        .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+
+        .card { background: var(--card-bg); padding: 25px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid var(--border); }
+        
+        h3, h4 { color: var(--accent-primary); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 15px; }
+
+        /* Budget Progress Bar */
+        .progress-bg { background: #F1F5F9; height: 14px; border-radius: 50px; overflow: hidden; margin: 12px 0; border: 1px solid var(--border); }
+        .progress-fill { background: var(--accent-primary); height: 100%; width: 0%; transition: 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Tagging UI */
+        .tag-selector { display: flex; gap: 12px; margin: 15px 0; }
+        .tag-option { 
+            flex: 1; text-align: center; padding: 10px; border-radius: 10px; border: 2px solid var(--border); 
+            cursor: pointer; font-weight: 700; font-size: 0.8rem; transition: 0.2s;
+        }
+        .tag-option.active[data-tag="Essential"] { border-color: var(--accent-primary); background: #ECFDF5; color: var(--accent-primary); }
+        .tag-option.active[data-tag="Wasted"] { border-color: var(--danger); background: #FEF2F2; color: var(--danger); }
+
+        .stat-box { text-align: center; padding: 25px; background: #F0FDF4; border: 2px solid #DCFCE7; border-radius: 15px; }
+        .stat-box p { margin: 10px 0 0; font-size: 2.2rem; font-weight: 900; color: var(--accent-primary); letter-spacing: -1px; }
+
+        input, select { 
+            width: 100%; padding: 14px; margin: 10px 0; border: 1px solid var(--border); 
+            border-radius: 10px; font-size: 1rem; background: #F8F9FA; font-weight: 500;
+        }
+        input:focus { outline: none; border-color: var(--accent-secondary); background: white; }
+
+        .btn-main { 
+            background: var(--accent-primary); color: white; width: 100%; padding: 16px; 
+            border: none; border-radius: 10px; font-weight: 800; cursor: pointer; 
+            text-transform: uppercase; letter-spacing: 1px; transition: 0.3s;
+        }
+        .btn-main:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        .entry-item { 
+            display: flex; justify-content: space-between; align-items: center; padding: 15px; 
+            border-bottom: 1px solid var(--border); transition: 0.2s;
+        }
+        .entry-item:hover { background: #F8F9FA; }
+        .cat-tag { font-size: 0.65rem; background: var(--accent-secondary); padding: 3px 8px; border-radius: 4px; color: white; font-weight: 800; text-transform: uppercase; }
+        .value-tag { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-left: 8px; }
+
+        /* Archive Styles */
+        .archive-group { margin-bottom: 18px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: white; }
+        .archive-header { background: #F8F9FA; padding: 18px; cursor: pointer; display: flex; justify-content: space-between; font-weight: 800; color: var(--accent-primary); }
+        .archive-body { display: none; padding: 20px; border-top: 1px solid var(--border); }
+        .archive-body.open { display: block; animation: fadeIn 0.3s ease; }
+        .summary-pill { background: #F1F5F9; padding: 6px 12px; border-radius: 50px; font-size: 0.75rem; margin: 4px; display: inline-block; font-weight: 600; color: var(--text-sub); }
+
+        #globalDatePicker { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); font-weight: bold; cursor: pointer; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="margin:0; font-weight: 800; letter-spacing: -1px;">Spend Log</h2>
+        <input type="date" id="globalDatePicker">
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab(event, 'dailyTab')">Daily Ledger</button>
+        <button class="tab-btn" onclick="switchTab(event, 'archiveTab')">Financial Archive</button>
+    </div>
+
+    <div id="dailyTab" class="tab-content active">
+        <div class="grid">
+            <div class="column">
+                <div class="card stat-box">
+                    <h3>Expenditure: Today</h3>
+                    <p id="dayTotal">₹0</p>
+                </div>
+
+                <div class="card">
+                    <h4>Monthly Allocation</h4>
+                    <div class="budget-container">
+                        <div class="budget-text" style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color: var(--text-sub);">
+                            <span>UTILIZED: <span id="usedAmt" style="color: var(--accent-primary)">₹0</span></span>
+                            <span>LIMIT: <span id="limitAmt" style="color: var(--accent-secondary)">₹0</span></span>
+                        </div>
+                        <div class="progress-bg"><div id="progressFill" class="progress-fill"></div></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h4>Add New Entry</h4>
+                    <input type="text" id="itemName" placeholder="Item Name (e.g., Starbucks)">
+                    <input type="number" id="itemAmount" placeholder="Amount (₹)">
+                    <select id="itemCat">
+                        <option value="Food">🍔 Food & Dining</option>
+                        <option value="Regular stuff">🛒 Groceries & Essentials</option>
+                        <option value="Transport">🚌 Transport/Fuel</option>
+                        <option value="Social">🎉 Social & Outings</option>
+                        <option value="Academics">📚 Books & Education</option>
+                        <option value="Personal care">🧴 Self Care</option>
+                        <option value="Fun">🎮 Entertainment</option>
+                        <option value="Help">🤝 Charity/Helping</option>
+                    </select>
+                    
+                    <p style="font-size: 0.75rem; font-weight: 800; margin: 10px 0 5px; color: var(--text-sub); text-transform: uppercase;">Expense Valuation</p>
+                    <div class="tag-selector">
+                        <div class="tag-option active" data-tag="Essential" onclick="setTag('Essential')">✅ Essential</div>
+                        <div class="tag-option" data-tag="Wasted" onclick="setTag('Wasted')">🗑️ Wasted</div>
+                    </div>
+                    
+                    <button class="btn-main" onclick="saveEntry()" style="margin-top:10px;">Record Transaction</button>
+                </div>
+
+                <div class="card" style="background:#F8F9FA; border: 1px dashed var(--border);">
+                    <h4>Set Monthly Allowance</h4>
+                    <input type="number" id="monthlyLimit" placeholder="Target Monthly Budget (₹)">
+                    <button class="btn-main" style="background:var(--accent-secondary);" onclick="saveLimit()">Update Limit</button>
+                </div>
+            </div>
+
+            <div class="column">
+                <div class="card" style="min-height: 500px;">
+                    <h4>Activity Log</h4>
+                    <div id="dailyEntryList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="archiveTab" class="tab-content">
+        <div class="card">
+            <h4>Strategic Financial Trends</h4>
+            <div style="display: flex; gap: 12px; margin-bottom: 25px;">
+                <input type="text" id="searchBox" placeholder="Search entries..." oninput="renderArchive()" style="margin:0;">
+                <select id="archiveFilter" onchange="renderArchive()" style="width: auto; margin:0; font-weight: 700;">
+                    <option value="month">View by Month</option>
+                    <option value="year">View by Year</option>
+                </select>
+            </div>
+            <div id="archiveContainer"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+  window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+    let db = JSON.parse(localStorage.getItem('wallet_db')) || { limit: 0, expenses: [] };
+    let currentTag = "Essential";
+    const picker = document.getElementById('globalDatePicker');
+    picker.valueAsDate = new Date();
+
+    function setTag(tag) {
+        currentTag = tag;
+        document.querySelectorAll('.tag-option').forEach(opt => {
+            opt.classList.toggle('active', opt.getAttribute('data-tag') === tag);
+        });
+    }
+
+    function switchTab(evt, tabId) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        evt.currentTarget.classList.add('active');
+        if(tabId === 'archiveTab') renderArchive();
+    }
+
+    picker.onchange = () => updateDailyDisplay();
+
+    function saveEntry() {
+        const name = document.getElementById('itemName').value;
+        const amt = parseFloat(document.getElementById('itemAmount').value);
+        const cat = document.getElementById('itemCat').value;
+        const date = picker.value;
+        if(!name || !amt) return alert("Please specify the item and cost.");
+
+        db.expenses.push({ name, amt, cat, date, tag: currentTag, ts: new Date().getTime() });
+        localStorage.setItem('wallet_db', JSON.stringify(db));
+        
+        document.getElementById('itemName').value = '';
+        document.getElementById('itemAmount').value = '';
+        updateDailyDisplay();
+    }
+
+    function updateDailyDisplay() {
+        const selectedDate = picker.value;
+        const filtered = db.expenses.filter(e => e.date === selectedDate);
+        const dayTotal = filtered.reduce((s, e) => s + e.amt, 0);
+
+        document.getElementById('dayTotal').innerText = `₹${dayTotal.toLocaleString('en-IN')}`;
+        document.getElementById('dailyEntryList').innerHTML = filtered.reverse().map(e => `
+            <div class="entry-item">
+                <div>
+                    <div style="font-weight:800;">${e.name}</div>
+                    <span class="cat-tag">${e.cat}</span>
+                    <span class="value-tag" style="color:${e.tag === 'Wasted' ? 'var(--danger)' : 'var(--accent-primary)'}">${e.tag}</span>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-weight:900; color:var(--danger)">-₹${e.amt.toLocaleString('en-IN')}</div>
+                    <button onclick="deleteEntry('${e.ts}')" style="background:none; border:none; color:#CBD5E1; cursor:pointer; font-size:1rem;">✕</button>
+                </div>
+            </div>
+        `).join('') || "<p style='color:#94A3B8; text-align:center; padding:40px;'>No transactions recorded for this date.</p>";
+
+        updateBudgetBar();
+    }
+
+    function updateBudgetBar() {
+        const currentMonth = picker.value.substring(0, 7);
+        const monthSpent = db.expenses.filter(e => e.date.startsWith(currentMonth)).reduce((s, e) => s + e.amt, 0);
+        const limit = db.limit || 0;
+        const percent = limit > 0 ? Math.min((monthSpent / limit) * 100, 100) : 0;
+        const fill = document.getElementById('progressFill');
+        
+        fill.style.width = percent + "%";
+        if(percent > 90) fill.style.background = 'var(--danger)';
+        else if(percent > 70) fill.style.background = 'var(--warning)';
+        else fill.style.background = 'var(--accent-primary)';
+
+        document.getElementById('usedAmt').innerText = `₹${monthSpent.toLocaleString('en-IN')}`;
+        document.getElementById('limitAmt').innerText = `₹${limit.toLocaleString('en-IN')}`;
+    }
+
+    function deleteEntry(timestamp) {
+        db.expenses = db.expenses.filter(e => e.ts != timestamp);
+        localStorage.setItem('wallet_db', JSON.stringify(db));
+        updateDailyDisplay();
+    }
+
+    function saveLimit() {
+        db.limit = parseFloat(document.getElementById('monthlyLimit').value) || 0;
+        localStorage.setItem('wallet_db', JSON.stringify(db));
+        updateBudgetBar();
+    }
+
+    function renderArchive() {
+        const mode = document.getElementById('archiveFilter').value;
+        const search = document.getElementById('searchBox').value.toLowerCase();
+        const container = document.getElementById('archiveContainer');
+        container.innerHTML = '';
+        const groups = {};
+
+        db.expenses.forEach(e => {
+            if (search && !e.name.toLowerCase().includes(search) && !e.cat.toLowerCase().includes(search) && !e.tag.toLowerCase().includes(search)) return;
+            const d = new Date(e.date);
+            const key = mode === 'month' ? d.toLocaleString('default', { month: 'long', year: 'numeric' }) : d.getFullYear().toString();
+            if(!groups[key]) groups[key] = { total: 0, essential: 0, wasted: 0, cats: {}, items: {} };
+            groups[key].total += e.amt;
+            if(e.tag === 'Essential') groups[key].essential += e.amt; else groups[key].wasted += e.amt;
+            groups[key].cats[e.cat] = (groups[key].cats[e.cat] || 0) + e.amt;
+            groups[key].items[e.name] = (groups[key].items[e.name] || 0) + e.amt;
+        });
+
+        Object.keys(groups).sort((a,b) => new Date(b) - new Date(a)).forEach(key => {
+            const g = groups[key];
+            const div = document.createElement('div');
+            div.className = 'archive-group';
+            div.innerHTML = `
+                <div class="archive-header" onclick="this.nextElementSibling.classList.toggle('open')">
+                    <span>${key.toUpperCase()}</span><span>₹${g.total.toLocaleString('en-IN')} ▾</span>
+                </div>
+                <div class="archive-body ${search ? 'open' : ''}">
+                    <div style="display:flex; gap:10px; margin-bottom:15px;">
+                        <div style="flex:1; background:#ECFDF5; padding:12px; border-radius:10px; font-size:0.8rem; border:1px solid #D1FAE5;">
+                            <strong style="color:var(--accent-primary)">ESSENTIAL:</strong> ₹${g.essential.toLocaleString('en-IN')}
+                        </div>
+                        <div style="flex:1; background:#FEF2F2; padding:12px; border-radius:10px; font-size:0.8rem; border:1px solid #FEE2E2;">
+                            <strong style="color:var(--danger)">WASTED:</strong> ₹${g.wasted.toLocaleString('en-IN')}
+                        </div>
+                    </div>
+                    <strong style="font-size: 0.75rem; color: var(--text-sub);">BY CATEGORY</strong><br>
+                    <div style="margin-top: 5px; color: var(--accent-primary); font-weight: 700;">
+                        ${Object.entries(g.cats).map(([c,a])=>`<small style="margin-right:10px">${c}: ₹${a.toLocaleString('en-IN')}</small>`).join(' • ')}
+                    </div>
+                    <br><strong style="font-size: 0.75rem; color: var(--text-sub);">ITEMIZED SPEND</strong><br>
+                    <div style="margin-top: 5px;">
+                        ${Object.entries(g.items).map(([n,a])=>`<span class="summary-pill">${n}: ₹${a.toLocaleString('en-IN')}</span>`).join('')}
+                    </div>
+                </div>`;
+            container.appendChild(div);
+        });
+    }
+
+    window.onload = updateDailyDisplay;
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nutrition | Executive Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --emerald: #064E3B;
+            --emerald-light: #10B981;
+            --gold: #D97706;
+            --bg-page: #f8fafc;
+            --border: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(180deg, #ECFDF5 0%, #FFFFFF 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        header {
+            background: var(--emerald);
+            color: white;
+            padding: 1.2rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid var(--gold);
+        }
+
+        /* NEW TAB NAVIGATION */
+        .nav-tabs {
+            display: flex;
+            background: white;
+            padding: 10px;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            justify-content: center;
+        }
+
+        .tab-btn {
+            padding: 10px 25px;
+            border-radius: 50px;
+            border: none;
+            background: #f1f5f9;
+            color: #64748b;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active {
+            background: var(--emerald);
+            color: white;
+        }
+
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+        }
+
+        .container { padding: 20px 15px; max-width: 1400px; margin: 0 auto; }
+
+        /* GRID TABLE */
+        .table-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .meals-table { width: 100%; border-collapse: collapse; min-width: 850px; }
+        .meals-table th {
+            background: #f1f5f9;
+            color: var(--emerald);
+            padding: 18px;
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 800;
+            border-bottom: 2px solid var(--gold);
+            text-align: left;
+        }
+
+        .meals-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+        .meals-table td:first-child {
+            position: sticky; left: 0; background: #fafafa;
+            font-weight: 800; color: var(--emerald);
+            border-right: 2px solid var(--gold); width: 100px; z-index: 10;
+        }
+
+        .meal-cell { min-height: 80px; cursor: cell; display: flex; flex-direction: column; gap: 8px; }
+        .meal-item {
+            background: var(--emerald); color: white; padding: 10px 15px; border-radius: 50px;
+            font-size: 12px; font-weight: 600; border: 2px solid var(--emerald);
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+
+        /* RECIPE CARDS */
+        .recipe-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .recipe-card {
+            background: white; border: 1px solid var(--border);
+            border-radius: 15px; padding: 15px;
+        }
+
+        .tag { font-size: 9px; padding: 3px 8px; border-radius: 50px; font-weight: 800; margin-right: 5px; text-transform: uppercase; }
+        .tag-healthy { background: #DCFCE7; color: #166534; }
+        .tag-protein { background: #DBEAFE; color: #1E40AF; }
+        .tag-cheat { background: #FEE2E2; color: #991B1B; }
+
+        .recipe-content {
+            font-size: 12px; color: #475569; margin-top: 10px;
+            background: #f8fafc; padding: 10px; border-radius: 8px;
+            max-height: 200px; overflow-y: auto; line-height: 1.5;
+        }
+
+        /* MODALS */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(6, 78, 59, 0.6); backdrop-filter: blur(8px);
+            z-index: 2000; align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 24px;
+            width: 95%; max-width: 450px; border: 2px solid var(--gold);
+        }
+        .modal-content input, .modal-content textarea, .modal-content select {
+            width: 100%; padding: 12px; border: 2px solid #f1f5f9;
+            border-radius: 12px; margin-bottom: 15px; font-family: inherit;
+        }
+
+        .btn-group { display: flex; gap: 10px; justify-content: flex-end; }
+        .save-btn { background: var(--emerald); color: white; border: none; padding: 12px 20px; border-radius: 50px; cursor: pointer; font-weight: 700; }
+        .cancel-btn { background: #f1f5f9; color: #64748b; border: none; padding: 12px 20px; border-radius: 50px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="letter-spacing: 1px; text-transform: uppercase;">Meal Planner</h2>
+    <button class="btn-outline" onclick="openTypeModal()">⚙️ Config</button>
+</header>
+
+<nav class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('planner')">Weekly Planner</button>
+    <button class="tab-btn" onclick="switchTab('vault')">Recipe Vault</button>
+</nav>
+
+<div class="container">
+    <div id="planner" class="page-content active">
+        <div class="table-card">
+            <table class="meals-table">
+                <thead><tr id="table-header-row"></tr></thead>
+                <tbody id="meal-grid"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="vault" class="page-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="color: var(--emerald); text-transform: uppercase; font-size: 14px;">Recipe Archive</h3>
+            <button class="save-btn" onclick="openRecipeModal()">+ Create New</button>
+        </div>
+        <div class="recipe-grid" id="recipe-list"></div>
+    </div>
+</div>
+
+<div id="mealModal" class="modal"><div class="modal-content">
+    <h3 id="modalTitle" style="color: var(--emerald); margin-bottom: 15px;">Log Entry</h3>
+    <input type="text" id="mealInput" placeholder="Enter details...">
+    <div class="btn-group">
+        <button class="cancel-btn" onclick="closeModal('mealModal')">Cancel</button>
+        <button class="save-btn" onclick="saveMeal()">Commit</button>
+    </div>
+    <button id="deleteBtn" onclick="deleteCurrentMeal()" style="background:#991b1b; color:white; width:100%; margin-top:15px; border:none; padding:10px; border-radius:50px; cursor:pointer;">Delete</button>
+</div></div>
+
+<div id="recipeModal" class="modal"><div class="modal-content">
+    <h3 style="color: var(--emerald); margin-bottom: 15px;">Recipe Details</h3>
+    <input type="text" id="recName" placeholder="Dish Name">
+    <input type="number" id="recCal" placeholder="Calories">
+    <select id="recTag">
+        <option value="healthy">Healthy</option>
+        <option value="protein">High Protein</option>
+        <option value="cheat">Cheat Meal</option>
+    </select>
+    <textarea id="recSteps" placeholder="Instructions..." rows="5"></textarea>
+    <div class="btn-group">
+        <button class="cancel-btn" onclick="closeModal('recipeModal')">Cancel</button>
+        <button class="save-btn" onclick="saveRecipe()">Save Recipe</button>
+    </div>
+</div></div>
+
+<div id="typeModal" class="modal"><div class="modal-content">
+    <h3 style="color: var(--emerald); margin-bottom: 15px;">Columns</h3>
+    <div id="activeTypesList" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;"></div>
+    <div style="display: flex; gap: 5px;">
+        <input type="text" id="newTypeInput" placeholder="New..." style="margin-bottom:0;">
+        <button class="save-btn" onclick="addNewType()">Add</button>
+    </div>
+    <button class="cancel-btn" onclick="closeModal('typeModal')" style="width:100%; margin-top:15px;">Close</button>
+</div></div>
+
+<script>
+window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const DATA_KEY = 'pro_nutrition_data';
+    const TYPES_KEY = 'pro_nutrition_types';
+    const RECIPE_KEY = 'pro_nutrition_recipes';
+
+    let mealTypes = JSON.parse(localStorage.getItem(TYPES_KEY)) || ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+    let mealData = JSON.parse(localStorage.getItem(DATA_KEY)) || {};
+    let recipeData = JSON.parse(localStorage.getItem(RECIPE_KEY)) || [];
+
+    let currentDay, currentType, currentIdx = -1;
+
+    // TAB SYSTEM
+    function switchTab(tabId) {
+        document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function render() {
+        const headerRow = document.getElementById('table-header-row');
+        headerRow.innerHTML = '<th>Day</th>' + mealTypes.map(t => `<th>${t}</th>`).join('');
+
+        const grid = document.getElementById('meal-grid');
+        grid.innerHTML = '';
+
+        days.forEach(day => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${day}</td>`;
+            mealTypes.forEach(type => {
+                const td = document.createElement('td');
+                const cell = document.createElement('div');
+                cell.className = 'meal-cell';
+                cell.onclick = () => openAdd(day, type);
+                if (mealData[day] && mealData[day][type]) {
+                    mealData[day][type].forEach((meal, idx) => {
+                        const item = document.createElement('div');
+                        item.className = 'meal-item';
+                        item.innerHTML = `<span>${meal}</span><span style="color:var(--gold)">→</span>`;
+                        item.onclick = (e) => { e.stopPropagation(); openEdit(day, type, idx, meal); };
+                        cell.appendChild(item);
+                    });
+                }
+                td.appendChild(cell);
+                tr.appendChild(td);
+            });
+            grid.appendChild(tr);
+        });
+        renderRecipes();
+    }
+
+    function openRecipeModal() { document.getElementById('recipeModal').classList.add('active'); }
+    function saveRecipe() {
+        const name = document.getElementById('recName').value;
+        const cal = document.getElementById('recCal').value;
+        const tag = document.getElementById('recTag').value;
+        const steps = document.getElementById('recSteps').value;
+        if(!name) return;
+        recipeData.push({ name, cal, tag, steps });
+        localStorage.setItem(RECIPE_KEY, JSON.stringify(recipeData));
+        closeModal('recipeModal');
+        renderRecipes();
+        document.getElementById('recName').value = '';
+        document.getElementById('recCal').value = '';
+        document.getElementById('recSteps').value = '';
+    }
+
+    function renderRecipes() {
+        const list = document.getElementById('recipe-list');
+        list.innerHTML = recipeData.map((r, i) => `
+            <div class="recipe-card">
+                <div style="display:flex; justify-content:space-between;">
+                    <b style="color:var(--emerald)">${r.name}</b>
+                    <span style="color:red; cursor:pointer;" onclick="deleteRecipe(${i})">✕</span>
+                </div>
+                <div style="margin: 10px 0;">
+                    <span class="tag tag-${r.tag}">${r.tag}</span>
+                    <span style="font-size:10px; color:#94a3b8;">${r.cal} kcal</span>
+                </div>
+                <div class="recipe-content">${r.steps.replace(/\n/g, '<br>')}</div>
+            </div>
+        `).join('');
+    }
+
+    function deleteRecipe(i) {
+        if(confirm("Delete recipe?")) {
+            recipeData.splice(i, 1);
+            localStorage.setItem(RECIPE_KEY, JSON.stringify(recipeData));
+            renderRecipes();
+        }
+    }
+
+    function openAdd(day, type) {
+        currentDay = day; currentType = type; currentIdx = -1;
+        document.getElementById('modalTitle').innerText = `Add to ${type}`;
+        document.getElementById('mealInput').value = '';
+        document.getElementById('deleteBtn').style.display = 'none';
+        document.getElementById('mealModal').classList.add('active');
+    }
+
+    function openEdit(day, type, idx, val) {
+        currentDay = day; currentType = type; currentIdx = idx;
+        document.getElementById('modalTitle').innerText = `Edit ${type}`;
+        document.getElementById('mealInput').value = val;
+        document.getElementById('deleteBtn').style.display = 'block';
+        document.getElementById('mealModal').classList.add('active');
+    }
+
+    function openTypeModal() {
+        const list = document.getElementById('activeTypesList');
+        list.innerHTML = mealTypes.map((t, i) => `
+            <span style="background:#f1f5f9; padding:5px 12px; border-radius:20px; font-size:12px;">
+                ${t} <b style="cursor:pointer; color:red; margin-left:5px;" onclick="removeType(${i})">✕</b>
+            </span>
+        `).join('');
+        document.getElementById('typeModal').classList.add('active');
+    }
+
+    function addNewType() {
+        const input = document.getElementById('newTypeInput');
+        if (input.value.trim()) {
+            mealTypes.push(input.value.trim());
+            input.value = '';
+            persist();
+            openTypeModal();
+            render();
+        }
+    }
+
+    function removeType(i) {
+        if(confirm("Delete column?")) {
+            mealTypes.splice(i, 1);
+            persist();
+            openTypeModal();
+            render();
+        }
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    function saveMeal() {
+        const val = document.getElementById('mealInput').value.trim();
+        if (!val) return;
+        if (!mealData[currentDay]) mealData[currentDay] = {};
+        if (!mealData[currentDay][currentType]) mealData[currentDay][currentType] = [];
+        if (currentIdx > -1) mealData[currentDay][currentType][currentIdx] = val;
+        else mealData[currentDay][currentType].push(val);
+        persist();
+        closeModal('mealModal');
+        render();
+    }
+
+    function deleteCurrentMeal() {
+        mealData[currentDay][currentType].splice(currentIdx, 1);
+        persist();
+        closeModal('mealModal');
+        render();
+    }
+
+    function persist() {
+        localStorage.setItem(DATA_KEY, JSON.stringify(mealData));
+        localStorage.setItem(TYPES_KEY, JSON.stringify(mealTypes));
+    }
+
+    render();
+    if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+
+</body>
+</html>

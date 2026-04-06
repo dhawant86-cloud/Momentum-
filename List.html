@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Lists - Executive Hub</title>
+    <style>
+        :root {
+            --emerald: #064E3B; --gold: #D97706; --bg: #F8F9FA;
+            --white: #ffffff; --text: #1A1A1A; --border: #E2E8F0;
+            --subtext: #64748B;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: var(--text); padding-bottom: 40px; }
+
+        header { 
+            background: var(--emerald); color: white; padding: 2rem 1.5rem; 
+            text-align: center; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        header::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: var(--gold); }
+
+        .container { max-width: 600px; margin: 20px auto; padding: 0 15px; }
+
+        /* Creator Box */
+        .creator-card { 
+            background: var(--white); border-radius: 15px; padding: 20px; 
+            border: 1px solid var(--border); margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        input { 
+            width: 100%; padding: 12px; border: 1px solid var(--border); 
+            border-radius: 8px; font-family: inherit; margin-bottom: 10px;
+        }
+        .btn-gold { 
+            background: var(--gold); color: white; border: none; padding: 12px; 
+            border-radius: 8px; width: 100%; font-weight: 800; text-transform: uppercase; cursor: pointer;
+        }
+
+        /* List Styling */
+        .list-card { 
+            background: white; border-radius: 12px; border: 1px solid var(--border); 
+            margin-bottom: 20px; overflow: hidden; animation: fadeIn 0.3s ease;
+        }
+        .list-header { 
+            background: #F1F5F9; padding: 12px 20px; display: flex; 
+            justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .list-title { font-weight: 800; color: var(--emerald); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; }
+        
+        .item-row { 
+            display: flex; align-items: center; padding: 12px 20px; 
+            border-bottom: 1px solid #f8fafc; transition: 0.2s;
+        }
+        .item-row:last-child { border-bottom: none; }
+        
+        .checkbox { 
+            width: 20px; height: 20px; border: 2px solid var(--gold); 
+            border-radius: 4px; margin-right: 15px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 0.7rem;
+        }
+        .checkbox.checked { background: var(--gold); color: white; }
+        .item-text { flex-grow: 1; font-size: 0.9rem; }
+        .item-text.strikethrough { text-decoration: line-through; color: var(--subtext); }
+
+        .add-item-box { padding: 10px 20px; display: flex; gap: 10px; background: #fff; border-top: 1px dashed var(--border); }
+        .add-item-box input { margin-bottom: 0; padding: 8px; font-size: 0.8rem; }
+        .btn-sm { background: var(--emerald); color: white; border: none; padding: 0 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        .list-actions { padding: 10px 20px; background: #F8FAFC; display: flex; gap: 15px; }
+        .action-link { font-size: 0.65rem; font-weight: 800; color: var(--subtext); cursor: pointer; text-transform: uppercase; }
+        .action-link:hover { color: var(--gold); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="margin:0; letter-spacing: -1px;">MASTER LIST ARCHIVE</h2>
+    <p style="margin:5px 0 0; font-size: 0.75rem; opacity: 0.8; font-weight: 600;">Travel • Grocery • Routine Packing</p>
+</header>
+
+<div class="container">
+    <div class="creator-card">
+        <input type="text" id="newListTitle" placeholder="Enter List Title (e.g., Solo Travel Packing)">
+        <button class="btn-gold" onclick="createNewList()">Create New Master List</button>
+    </div>
+
+    <div style="margin-bottom: 20px; position: relative;">
+        <input type="text" id="searchBar" placeholder="🔍 Search lists..." 
+               onkeyup="render()" 
+               style="margin-bottom: 0; background: var(--white); border-color: var(--gold); border-width: 2px;">
+    </div>
+
+    <div id="listsContainer"></div>
+</div>
+
+<script>
+    
+      window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+    let masterDB = JSON.parse(localStorage.getItem('exec_master_lists')) || [];
+
+    function save() {
+        localStorage.setItem('exec_master_lists', JSON.stringify(masterDB));
+        render();
+    }
+
+    // CREATE LIST FUNCTION
+    function createNewList() {
+        const titleInput = document.getElementById('newListTitle');
+        const title = titleInput.value.trim();
+        
+        if(!title) {
+            alert("Please enter a title.");
+            return;
+        }
+        
+        const newList = {
+            id: Date.now(),
+            title: title,
+            items: []
+        };
+        
+        masterDB.unshift(newList);
+        titleInput.value = ''; // Clear input
+        save();
+    }
+
+    // ADD ITEM TO LIST
+    function addItem(listId) {
+        const input = document.getElementById(`input-${listId}`);
+        const text = input.value.trim();
+        if(!text) return;
+
+        const list = masterDB.find(l => l.id === listId);
+        if(list) {
+            list.items.push({ id: Date.now(), text: text, checked: false });
+            input.value = '';
+            save();
+        }
+    }
+
+    // TOGGLE CHECKBOX
+    function toggleItem(listId, itemId) {
+        const list = masterDB.find(l => l.id === listId);
+        if(list) {
+            const item = list.items.find(i => i.id === itemId);
+            if(item) {
+                item.checked = !item.checked;
+                save();
+            }
+        }
+    }
+
+    // RESET ALL CHECKS
+    function resetList(listId) {
+        if(confirm("Uncheck all items in this list?")) {
+            const list = masterDB.find(l => l.id === listId);
+            if(list) {
+                list.items.forEach(i => i.checked = false);
+                save();
+            }
+        }
+    }
+
+    // DELETE ENTIRE LIST
+    function deleteList(listId) {
+        if(confirm("Permanently delete this entire list?")) {
+            masterDB = masterDB.filter(l => l.id !== listId);
+            save();
+        }
+    }
+
+    // DELETE SINGLE ITEM
+    function deleteItem(listId, itemId) {
+        const list = masterDB.find(l => l.id === listId);
+        if(list) {
+            list.items = list.items.filter(i => i.id !== itemId);
+            save();
+        }
+    }
+
+    // RENDER FUNCTION
+    function render() {
+        const container = document.getElementById('listsContainer');
+        const searchInput = document.getElementById('searchBar');
+        const searchTerm = searchInput ? searchInput.value.toLowerCase() : "";
+        
+        container.innerHTML = '';
+
+        const filteredLists = masterDB.filter(list => 
+            list.title.toLowerCase().includes(searchTerm)
+        );
+
+        if (filteredLists.length === 0 && searchTerm !== "") {
+            container.innerHTML = '<div style="text-align:center; padding:20px; color:var(--subtext); font-size:0.8rem;">No matching lists found.</div>';
+            return;
+        }
+
+        filteredLists.forEach(list => {
+            const card = document.createElement('div');
+            card.className = 'list-card';
+            
+            let itemsHtml = list.items.map(item => `
+                <div class="item-row">
+                    <div class="checkbox ${item.checked ? 'checked' : ''}" onclick="toggleItem(${list.id}, ${item.id})">
+                        ${item.checked ? '✓' : ''}
+                    </div>
+                    <div class="item-text ${item.checked ? 'strikethrough' : ''}">${item.text}</div>
+                    <span onclick="deleteItem(${list.id}, ${item.id})" style="color:#CBD5E1; cursor:pointer; margin-left:10px;">×</span>
+                </div>
+            `).join('');
+
+            card.innerHTML = `
+                <div class="list-header">
+                    <span class="list-title">${list.title}</span>
+                    <span style="font-size:0.7rem; color:var(--subtext)">${list.items.length} Items</span>
+                </div>
+                <div class="list-body">
+                    ${itemsHtml || '<div style="padding:20px; font-size:0.8rem; color:#94A3B8; text-align:center;">No items yet.</div>'}
+                </div>
+                <div class="add-item-box">
+                    <input type="text" id="input-${list.id}" placeholder="Add item..." onkeypress="if(event.key==='Enter') addItem(${list.id})">
+                    <button class="btn-sm" onclick="addItem(${list.id})">+</button>
+                </div>
+                <div class="list-actions">
+                    <span class="action-link" onclick="resetList(${list.id})">Uncheck All</span>
+                    <span class="action-link" style="color:#EF4444" onclick="deleteList(${list.id})">Delete List</span>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+    // ... (Keep your existing createNewList, addItem, toggleItem, resetList, deleteList, and deleteItem functions exactly as they are)
+    window.onload = render;
+    
+     if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+}
+</script>
+
+</body>
+</html>

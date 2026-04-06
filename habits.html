@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+     <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habit Tracker - Executive Hub</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #F8F9FA;
+            --card-bg: #ffffff;
+            --text-main: #1A1A1A;
+            --text-sub: #64748B;
+            --border: #E2E8F0;
+            --accent-primary: #064E3B; /* Emerald */
+            --accent-secondary: #D97706; /* Gold */
+            --success: #10B981;
+            --danger: #EF4444;
+            --cat-health: #10B981; --cat-work: #3B82F6; --cat-personal: #F59E0B; --cat-other: #64748B;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-color); color: var(--text-main); min-height: 100vh; }
+
+        header { 
+            background: var(--accent-primary); 
+            color: white; 
+            padding: 2rem 1rem 4rem; 
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        header::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 8px; background: var(--accent-secondary); }
+        .header-content { max-width: 1200px; margin: 0 auto; }
+        header h1 { font-size: 2rem; font-weight: 800; text-transform: uppercase; letter-spacing: -1px; }
+
+        .container { max-width: 1200px; margin: -2.5rem auto 2rem; padding: 0 1rem; position: relative; z-index: 10; }
+
+        .tab-navigation { display: flex; background: var(--card-bg); border-radius: 12px 12px 0 0; overflow: hidden; box-shadow: 0 -5px 15px rgba(0,0,0,0.05); }
+        .tab-btn { flex: 1; padding: 1.2rem; background: transparent; border: none; cursor: pointer; font-weight: 600; color: var(--text-sub); border-bottom: 4px solid transparent; transition: 0.3s; }
+        .tab-btn.active { color: var(--accent-primary); border-bottom-color: var(--accent-primary); }
+        
+        .tab-content { display: none; background: var(--card-bg); padding: 2rem; border-radius: 0 0 12px 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        .tab-content.active { display: block; }
+
+        .habits-table-container { overflow-x: auto; margin-bottom: 2rem; }
+        .habits-table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        .habits-table th { padding: 1rem; text-align: left; background: var(--bg-color); color: var(--accent-primary); font-size: 0.8rem; text-transform: uppercase; }
+        .habits-table td { padding: 1rem; border-bottom: 1px solid var(--border); }
+        
+        .dates-grid { display: flex; gap: 4px; flex-wrap: wrap; }
+        .date-box { width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.75rem; position: relative; background: var(--bg-color); color: var(--text-main); }
+        .date-box.tick { background: var(--success); color: white; border-color: var(--success); }
+        .date-box.cut { background: var(--danger); color: white; border-color: var(--danger); }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 50px; cursor: pointer; font-weight: 700; text-transform: uppercase; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .btn-primary { background: var(--accent-primary); color: white; }
+        .btn-secondary { background: var(--border); color: var(--text-main); }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--card-bg); color: var(--text-main); padding: 2rem; border-radius: 15px; width: 400px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+        .modal-input, .modal-select, .modal-textarea { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color); color: var(--text-main); font-family: inherit; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--bg-color); padding: 1.5rem; border-radius: 12px; text-align: center; border-bottom: 4px solid var(--accent-secondary); }
+        .stat-card .value { font-size: 2.5rem; font-weight: 800; color: var(--accent-primary); }
+
+        .goal-container { margin-top: 8px; width: 100%; max-width: 150px; background: var(--border); height: 6px; border-radius: 10px; overflow: hidden; }
+        .goal-bar { height: 100%; transition: 0.5s; }
+        .has-note::after { content: ''; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; background: var(--accent-secondary); border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <h1>Habit Executive Hub</h1>
+    </div>
+</header>
+
+<div class="container">
+    <div class="tab-navigation">
+        <button class="tab-btn active" onclick="switchTab('tracker', this)">📊 TRACKER</button>
+        <button class="tab-btn" onclick="switchTab('performance', this)">📈 PERFORMANCE</button>
+    </div>
+
+    <div id="tracker" class="tab-content active">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; align-items: center;">
+            <select id="month-select" class="modal-select" style="width: auto; margin-bottom: 0;" onchange="changeDate()"></select>
+            <select id="year-select" class="modal-select" style="width: auto; margin-bottom: 0;" onchange="changeDate()"></select>
+            <button class="btn btn-primary" style="margin-left: auto;" onclick="openHabitModal()">+ Add Habit</button>
+        </div>
+
+        <div class="habits-table-container">
+            <table class="habits-table">
+                <thead><tr><th>Habit Details</th><th>Monthly Progress</th><th>Action</th></tr></thead>
+                <tbody id="habits-container"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="performance" class="tab-content">
+        <div style="margin-bottom: 2rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+            <h2 style="color: var(--accent-primary); margin-right: auto;">Monthly Success Report</h2>
+            <select id="perf-month-select" class="modal-select" style="width: auto; margin-bottom: 0;" onchange="renderCharts()"></select>
+            <select id="perf-year-select" class="modal-select" style="width: auto; margin-bottom: 0;" onchange="renderCharts()"></select>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><h3>Month Ticks</h3><div class="value" id="stat-ticks">0</div></div>
+            <div class="stat-card"><h3>Month Cuts</h3><div class="value" id="stat-cuts">0</div></div>
+            <div class="stat-card"><h3>Avg Success</h3><div class="value" id="stat-rate">0%</div></div>
+        </div>
+
+        <div style="height: 380px; background: var(--bg-color); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border);">
+            <canvas id="performanceLineChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div id="habitDialog" class="modal"><div class="modal-content">
+    <h3 id="habitDialogTitle" style="color: var(--accent-primary);">Habit Settings</h3><br>
+    <input type="text" id="habitInput" class="modal-input" placeholder="Name">
+    <select id="habitCategory" class="modal-select">
+        <option value="health">Health</option><option value="work">Work</option><option value="personal">Personal</option><option value="other">Other</option>
+    </select>
+    <input type="number" id="habitGoal" class="modal-input" value="80" placeholder="Goal %">
+    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button id="deleteHabitBtn" class="btn" style="background:var(--danger); color:white; display:none; margin-right: auto;" onclick="deleteCurrentHabit()">Delete</button>
+        <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveHabitAction()">Save</button>
+    </div>
+</div></div>
+
+<div id="statusModal" class="modal"><div class="modal-content">
+    <h3 id="statusModalTitle">Progress</h3><p id="statusModalSub" style="font-size: 0.8rem; color: var(--text-sub);"></p><br>
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <button class="btn btn-primary" onclick="updateStatus('tick')">✓ Tick</button>
+        <button class="btn" style="background:var(--danger); color:white;" onclick="updateStatus('cut')">✗ Cut</button>
+        <button class="btn btn-secondary" onclick="updateStatus('clear')">Clear</button>
+    </div>
+    <textarea id="habitNote" class="modal-textarea" placeholder="Daily note..."></textarea>
+    <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="saveNoteAndClose()">Save All</button>
+</div></div>
+
+<script>
+window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+
+    const state = {
+        habits: JSON.parse(localStorage.getItem('productivityHub_habits')) || [],
+        selectedDate: new Date(),
+        editingHabitId: null,
+        activeCell: null
+    };
+
+    let performanceChart = null;
+
+    window.onload = () => {
+        initDateSelectors();
+        renderHabits();
+    };
+
+    function initDateSelectors() {
+        const mSel = document.getElementById('month-select');
+        const ySel = document.getElementById('year-select');
+        const pmSel = document.getElementById('perf-month-select');
+        const pySel = document.getElementById('perf-year-select');
+        
+        const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        const curY = new Date().getFullYear();
+        const curM = new Date().getMonth();
+
+        months.forEach((m, i) => {
+            const o = document.createElement('option'); o.value = i + 1; o.textContent = m;
+            if(i === curM) o.selected = true;
+            mSel.appendChild(o);
+            pmSel.appendChild(o.cloneNode(true));
+        });
+
+        for(let i = 2024; i <= 2030; i++) {
+            const o = document.createElement('option'); o.value = i; o.textContent = i;
+            if(i === curY) o.selected = true;
+            ySel.appendChild(o.cloneNode(true));
+            pySel.appendChild(o);
+        }
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+        if (tabId === 'performance') renderCharts();
+    }
+
+    function renderHabits() {
+        const container = document.getElementById('habits-container');
+        container.innerHTML = '';
+        const year = state.selectedDate.getFullYear();
+        const month = state.selectedDate.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        state.habits.forEach(h => {
+            const tr = document.createElement('tr');
+            let grid = '<div class="dates-grid">';
+            let ticks = 0, cuts = 0;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = `${year}-${month + 1}-${d}`;
+                const s = h.dateStatuses?.[key] || '';
+                if (s === 'tick') ticks++; if (s === 'cut') cuts++;
+                grid += `<div class="date-box ${s} ${h.dateNotes?.[key]?'has-note':''}" onclick="openStatusModal(${h.id},'${key}','${h.name}')">${s==='tick'?'✓':s==='cut'?'✗':d}</div>`;
+            }
+            grid += '</div>';
+            const rate = (ticks + cuts > 0) ? Math.round((ticks / (ticks + cuts)) * 100) : 0;
+            const goal = h.goal || 80;
+            tr.innerHTML = `
+                <td style="border-left:5px solid var(--cat-${h.category||'other'})">
+                    <strong>${h.name}</strong><br><small>Goal: ${goal}% | Rate: ${rate}%</small>
+                    <div class="goal-container"><div class="goal-bar" style="width:${rate}%; background:${rate >= goal ? 'var(--success)' : 'var(--accent-secondary)'}"></div></div>
+                </td>
+                <td>${grid}</td>
+                <td><button class="btn btn-secondary" style="padding:5px 10px" onclick="openHabitModal(${h.id},'${h.name}', '${h.category}', ${goal})">Edit</button></td>`;
+            container.appendChild(tr);
+        });
+    }
+
+    function renderCharts() {
+        const year = parseInt(document.getElementById('perf-year-select').value);
+        const month = parseInt(document.getElementById('perf-month-select').value);
+        const daysInMonth = new Date(year, month, 0).getDate();
+        
+        const dailyData = new Array(daysInMonth).fill(0).map(() => ({ ticks: 0, total: 0 }));
+        let totalTicks = 0, totalCuts = 0;
+
+        state.habits.forEach(h => {
+            Object.entries(h.dateStatuses || {}).forEach(([dateStr, status]) => {
+                const [dYear, dMonth, dDay] = dateStr.split('-').map(Number);
+                if (dYear === year && dMonth === month) {
+                    dailyData[dDay - 1].total++;
+                    if (status === 'tick') {
+                        dailyData[dDay - 1].ticks++;
+                        totalTicks++;
+                    } else if (status === 'cut') {
+                        totalCuts++;
+                    }
+                }
+            });
+        });
+
+        const labels = Array.from({length: daysInMonth}, (_, i) => i + 1);
+        const successRates = dailyData.map(d => d.total > 0 ? Math.round((d.ticks / d.total) * 100) : 0);
+
+        document.getElementById('stat-ticks').textContent = totalTicks;
+        document.getElementById('stat-cuts').textContent = totalCuts;
+        document.getElementById('stat-rate').textContent = (totalTicks + totalCuts > 0 ? Math.round((totalTicks / (totalTicks + totalCuts)) * 100) : 0) + '%';
+
+        if (performanceChart) performanceChart.destroy();
+        performanceChart = new Chart(document.getElementById('performanceLineChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Daily Success %',
+                    data: successRates,
+                    borderColor: '#064E3B',
+                    backgroundColor: 'rgba(6, 78, 59, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#D97706',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } },
+                    x: { title: { display: true, text: 'Day of Month', color: 'var(--text-sub)' } }
+                }
+            }
+        });
+    }
+
+    function openHabitModal(id = null, name = '', category = 'health', goal = 80) {
+        state.editingHabitId = id;
+        document.getElementById('habitInput').value = name;
+        document.getElementById('habitCategory').value = category;
+        document.getElementById('habitGoal').value = goal;
+        document.getElementById('deleteHabitBtn').style.display = id ? "block" : "none";
+        document.getElementById('habitDialog').classList.add('active');
+    }
+
+    function saveHabitAction() {
+        const name = document.getElementById('habitInput').value.trim();
+        const category = document.getElementById('habitCategory').value;
+        const goal = parseInt(document.getElementById('habitGoal').value) || 80;
+        if (!name) return;
+        if (state.editingHabitId) {
+            const h = state.habits.find(h => h.id === state.editingHabitId);
+            if (h) Object.assign(h, { name, category, goal });
+        } else {
+            state.habits.push({ id: Date.now(), name, category, goal, dateStatuses: {}, dateNotes: {} });
+        }
+        saveToStorage(); renderHabits(); closeModals();
+    }
+
+    function openStatusModal(id, date, name) {
+        state.activeCell = { id, date };
+        const habit = state.habits.find(h => h.id === id);
+        document.getElementById('statusModalTitle').textContent = name;
+        document.getElementById('statusModalSub').textContent = `Date: ${date}`;
+        document.getElementById('habitNote').value = habit.dateNotes?.[date] || '';
+        document.getElementById('statusModal').classList.add('active');
+    }
+
+    function updateStatus(status) {
+        const h = state.habits.find(h => h.id === state.activeCell.id);
+        if (!h.dateStatuses) h.dateStatuses = {};
+        status === 'clear' ? delete h.dateStatuses[state.activeCell.date] : h.dateStatuses[state.activeCell.date] = status;
+        saveToStorage(); renderHabits();
+    }
+
+    function saveNoteAndClose() {
+        const h = state.habits.find(h => h.id === state.activeCell.id);
+        if (!h.dateNotes) h.dateNotes = {};
+        const note = document.getElementById('habitNote').value.trim();
+        note ? h.dateNotes[state.activeCell.date] = note : delete h.dateNotes[state.activeCell.date];
+        saveToStorage(); renderHabits(); closeModals();
+    }
+
+    function deleteCurrentHabit() {
+        if (confirm("Delete habit?")) {
+            state.habits = state.habits.filter(h => h.id !== state.editingHabitId);
+            saveToStorage(); renderHabits(); closeModals();
+        }
+    }
+
+    function changeDate() {
+        state.selectedDate = new Date(document.getElementById('year-select').value, document.getElementById('month-select').value - 1, 1);
+        renderHabits();
+    }
+
+    function saveToStorage() { localStorage.setItem('productivityHub_habits', JSON.stringify(state.habits)); }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>

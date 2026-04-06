@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#043927">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --emerald: #064E3B; --gold: #D97706; --bg: #F1F5F9;
+            --white: #ffffff; --border: #E2E8F0; --text: #1E293B;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: var(--text); padding-bottom: 50px; }
+
+        header { 
+            background: var(--emerald); color: white; padding: 20px; 
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 4px solid var(--gold); position: sticky; top: 0; z-index: 5;
+        }
+
+        .container { padding: 15px; }
+
+        /* THE TABLE SCROLL BOX */
+        .table-wrapper {
+            width: 100%; overflow-x: auto; background: white;
+            border-radius: 12px; border: 1px solid var(--border);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-top: 15px;
+        }
+
+        table { width: 100%; border-collapse: collapse; min-width: 900px; }
+
+        th {
+            background: #F8FAFC; color: var(--emerald); font-size: 0.75rem;
+            font-weight: 800; text-transform: uppercase; padding: 15px;
+            border-bottom: 2px solid var(--border); border-right: 1px solid var(--border);
+        }
+
+        td {
+            width: 14.28%; vertical-align: top; padding: 10px;
+            border-right: 1px solid var(--border); min-height: 250px; background: #fff;
+        }
+
+        /* CLASS CARDS */
+        .class-card {
+            background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 10px;
+            border-left: 4px solid var(--gold); box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            cursor: pointer; position: relative;
+        }
+
+        .time { color: var(--gold); font-weight: 800; font-size: 0.7rem; }
+        .name { color: var(--emerald); font-weight: 700; font-size: 0.85rem; display: block; }
+        .room { color: #64748B; font-size: 0.7rem; }
+
+        /* RESOURCE LINKS */
+        .resources { margin-top: 25px; background: white; padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+        .res-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 10px; border-bottom: 1px solid var(--border); text-decoration: none; color: var(--text);
+        }
+        .res-item:last-child { border: none; }
+        .res-info { font-weight: 600; font-size: 0.85rem; }
+
+        /* BUTTONS */
+        .btn-gold { 
+            background: var(--gold); color: white; border: none; padding: 10px 15px; 
+            border-radius: 8px; font-weight: 700; text-transform: uppercase; font-size: 0.7rem; cursor: pointer;
+        }
+        .btn-outline { background: transparent; border: 1px solid var(--emerald); color: var(--emerald); padding: 5px 10px; border-radius: 5px; font-size: 0.65rem; font-weight: 700; cursor: pointer;}
+
+        /* MODAL STYLES */
+        .overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:none; z-index: 10; backdrop-filter: blur(2px); }
+        .modal { position: fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; border-radius:15px; z-index:11; width:90%; max-width:400px; display:none; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal h3 { margin-top:0; color: var(--emerald); font-size: 1rem; text-transform: uppercase; }
+        .modal input, .modal select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; }
+        .modal-footer { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-delete { background: #be123c; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; flex: 1; }
+        .btn-save { background: var(--emerald); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; flex: 2; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="margin:0; font-size: 1rem; letter-spacing: -0.5px;">ACADEMIC DASHBOARD</h2>
+    <button class="btn-gold" onclick="openClassModal()">+ Add Class</button>
+    <button class="btn-outline" style="color:white; border-color:rgba(255,255,255,0.3);" onclick="openDayModal()">📅 Manage Days</button>
+</header>
+
+<div class="container">
+    <input type="text" id="dailyFocus" placeholder=" 💡 Add Quick info..." 
+           style="width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px; font-weight: 500;"
+           oninput="saveFocus()">
+
+    <div class="table-wrapper">
+        <table>
+            <thead><tr id="tableHeader"></tr></thead>
+            <tbody><tr id="tableRow"></tr></tbody>
+        </table>
+    </div>
+
+    <div class="resources">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+            <h4 style="margin:0; color: var(--emerald); text-transform: uppercase; font-size: 0.75rem;">Study Resources</h4>
+            <button class="btn-outline" onclick="openResModal()">+ Add Link</button>
+        </div>
+        <div id="resourceLinks"></div>
+    </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAllModals()"></div>
+<div class="modal" id="classModal">
+    <h3 id="classModalTitle">Class Details</h3>
+    <input type="hidden" id="editClassIdx">
+    <input type="text" id="className" placeholder="Course Name">
+    <input type="text" id="classRoom" placeholder="Room/Building">
+    <input type="time" id="classTime">
+    <select id="classDay">
+        <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+        <option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option>
+    </select>
+    <div class="modal-footer">
+        <button id="delBtn" class="btn-delete" onclick="deleteClass()" style="display:none;">Delete</button>
+        <button class="btn-save" onclick="saveClass()">Save Class</button>
+    </div>
+</div>
+
+<div class="modal" id="resModal">
+    <h3 id="resModalTitle">Resource Link</h3>
+    <input type="hidden" id="editResIdx">
+    <input type="text" id="resName" placeholder="Label (e.g. LMS Portal)">
+    <input type="text" id="resURL" placeholder="https://...">
+    <div class="modal-footer">
+        <button id="delResBtn" class="btn-delete" onclick="deleteRes()" style="display:none;">Delete</button>
+        <button class="btn-save" onclick="saveRes()">Save Link</button>
+    </div>
+</div>
+
+<div class="modal" id="dayModal">
+    <h3>Configure Week</h3>
+    <p style="font-size: 0.7rem; color: var(--text-muted);">Select the days you want to display in your table:</p>
+    <div id="dayToggleList" style="margin: 15px 0;">
+        </div>
+    <button class="btn-save" style="width:100%" onclick="closeAllModals()">Save & Close</button>
+</div>
+
+<script>
+    window.onload = () => {
+  document.body.style.opacity = "1";
+};
+
+// Fade OUT when clicking links
+document.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", function (e) {
+    const href = this.getAttribute("href");
+
+    if (href && !href.startsWith("#")) {
+      e.preventDefault();
+      document.body.classList.add("fade-out");
+
+      setTimeout(() => {
+        window.location.href = href;
+      }, 300);
+    }
+  });
+});
+    // Updated State
+const ALL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+let activeDays = JSON.parse(localStorage.getItem('acad_active_days')) || [0, 1, 2, 3, 4]; // Default Mon-Fri
+let schedule = JSON.parse(localStorage.getItem('academic_schedule_v3')) || [];
+let resources = JSON.parse(localStorage.getItem('academic_resources_v3')) || [];
+
+function render() {
+    // 1. Only show headers for ACTIVE days
+    document.getElementById('tableHeader').innerHTML = activeDays.map(idx => `<th>${ALL_DAYS[idx]}</th>`).join('');
+    
+    // 2. Only show cells for ACTIVE days
+    document.getElementById('tableRow').innerHTML = activeDays.map(idx => `<td id="day-${idx}"></td>`).join('');
+    
+    schedule.sort((a, b) => a.time.localeCompare(b.time));
+    schedule.forEach((item, index) => {
+        const cell = document.getElementById(`day-${item.day}`);
+        // Only render the card if the day is currently active/visible
+        if(cell && activeDays.includes(item.day)) {
+            const card = document.createElement('div');
+            card.className = 'class-card';
+            card.onclick = () => openClassModal(index);
+            card.innerHTML = `<div class="time">${item.time}</div><span class="name">${item.name}</span><div class="room">📍 ${item.room}</div>`;
+            cell.appendChild(card);
+        }
+    });
+
+    // (Keep your Resource rendering code here as is)
+    renderResources(); 
+}
+
+// --- NEW DAY MANAGEMENT FUNCTIONS ---
+
+function openDayModal() {
+    document.getElementById('overlay').style.display = 'block';
+    document.getElementById('dayModal').style.display = 'block';
+    
+    const list = document.getElementById('dayToggleList');
+    list.innerHTML = ALL_DAYS.map((day, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding: 8px 0; border-bottom: 1px solid var(--border);">
+            <span style="font-size:0.85rem; font-weight:600;">${day}</span>
+            <input type="checkbox" style="width:auto; margin:0;" ${activeDays.includes(idx) ? 'checked' : ''} onchange="toggleDay(${idx})">
+        </div>
+    `).join('');
+}
+
+function toggleDay(idx) {
+    if (activeDays.includes(idx)) {
+        // Prevent dropping all days (must have at least one)
+        if(activeDays.length > 1) {
+            activeDays = activeDays.filter(d => d !== idx);
+        } else {
+            alert("You must keep at least one day visible.");
+            render(); // Refresh checkboxes
+        }
+    } else {
+        activeDays.push(idx);
+        activeDays.sort(); // Keep them in Mon-Sun order
+    }
+    localStorage.setItem('acad_active_days', JSON.stringify(activeDays));
+    render();
+}
+
+        // Render Resources
+        document.getElementById('resourceLinks').innerHTML = resources.map((r, i) => `
+            <div class="res-item">
+                <a href="${r.url}" target="_blank" class="res-info" style="text-decoration:none; color:var(--emerald)">🔗 ${r.name}</a>
+                <button class="btn-outline" style="border-color:#E2E8F0; color:#64748B" onclick="openResModal(${i})">Edit</button>
+            </div>
+        `).join('') || '<p style="font-size:0.7rem; color:#94A3B8; text-align:center;">No resources added.</p>';
+   
+
+    // Class Logic
+    function openClassModal(idx = null) {
+        document.getElementById('overlay').style.display = 'block';
+        document.getElementById('classModal').style.display = 'block';
+        if(idx !== null) {
+            const item = schedule[idx];
+            document.getElementById('classModalTitle').innerText = "Edit Class";
+            document.getElementById('editClassIdx').value = idx;
+            document.getElementById('className').value = item.name;
+            document.getElementById('classRoom').value = item.room;
+            document.getElementById('classTime').value = item.time;
+            document.getElementById('classDay').value = item.day;
+            document.getElementById('delBtn').style.display = 'block';
+        } else {
+            document.getElementById('classModalTitle').innerText = "Add Class";
+            document.getElementById('editClassIdx').value = "";
+            document.getElementById('delBtn').style.display = 'none';
+            document.querySelectorAll('#classModal input').forEach(i => i.value = "");
+        }
+    }
+
+    function saveClass() {
+        const idx = document.getElementById('editClassIdx').value;
+        const data = {
+            name: document.getElementById('className').value,
+            room: document.getElementById('classRoom').value,
+            time: document.getElementById('classTime').value,
+            day: parseInt(document.getElementById('classDay').value)
+        };
+        if(!data.name || !data.time) return alert("Fill Name and Time");
+        
+        if(idx !== "") schedule[idx] = data;
+        else schedule.push(data);
+        
+        localStorage.setItem('academic_schedule_v3', JSON.stringify(schedule));
+        closeAllModals(); render();
+    }
+
+    function deleteClass() {
+        const idx = document.getElementById('editClassIdx').value;
+        if(confirm("Remove this class?")) {
+            schedule.splice(idx, 1);
+            localStorage.setItem('academic_schedule_v3', JSON.stringify(schedule));
+            closeAllModals(); render();
+        }
+    }
+
+    // Resource Logic
+    function openResModal(idx = null) {
+        document.getElementById('overlay').style.display = 'block';
+        document.getElementById('resModal').style.display = 'block';
+        if(idx !== null) {
+            document.getElementById('resModalTitle').innerText = "Edit Resource";
+            document.getElementById('editResIdx').value = idx;
+            document.getElementById('resName').value = resources[idx].name;
+            document.getElementById('resURL').value = resources[idx].url;
+            document.getElementById('delResBtn').style.display = 'block';
+        } else {
+            document.getElementById('resModalTitle').innerText = "Add Resource";
+            document.getElementById('editResIdx').value = "";
+            document.getElementById('delResBtn').style.display = 'none';
+            document.getElementById('resName').value = "";
+            document.getElementById('resURL').value = "";
+        }
+    }
+
+    function saveRes() {
+        const idx = document.getElementById('editResIdx').value;
+        const name = document.getElementById('resName').value;
+        const url = document.getElementById('resURL').value;
+        if(!name || !url) return alert("Fill both fields");
+
+        if(idx !== "") resources[idx] = { name, url };
+        else resources.push({ name, url });
+
+        localStorage.setItem('academic_resources_v3', JSON.stringify(resources));
+        closeAllModals(); render();
+    }
+
+    function deleteRes() {
+        const idx = document.getElementById('editResIdx').value;
+        if(confirm("Remove this resource?")) {
+            resources.splice(idx, 1);
+            localStorage.setItem('academic_resources_v3', JSON.stringify(resources));
+            closeAllModals(); render();
+        }
+    }
+
+    function closeAllModals() {
+        document.querySelectorAll('.modal, .overlay').forEach(el => el.style.display = 'none');
+    }
+
+    function saveFocus() {
+        localStorage.setItem('daily_focus_v3', document.getElementById('dailyFocus').value);
+    }
+
+    window.onload = () => {
+        document.getElementById('dailyFocus').value = localStorage.getItem('daily_focus_v3') || '';
+        render();
+    };
+     if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>
